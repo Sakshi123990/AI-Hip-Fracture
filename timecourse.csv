@@ -1,0 +1,13 @@
+outcome,time,auroc,lo,hi,n,p
+mort_30d,Admission + 24 h,0.754,0.7,0.807,589.0,
+mort_30d,End of post-op day 1,0.801,0.75,0.851,589.0,
+mort_30d,End of post-op day 2,0.804,0.753,0.855,589.0,
+mort_30d,Δ day 2 vs 24 h,0.05,0.002,0.096,,0.034
+mort_1y,Admission + 24 h,0.772,0.73,0.811,589.0,
+mort_1y,End of post-op day 1,0.802,0.764,0.839,589.0,
+mort_1y,End of post-op day 2,0.797,0.76,0.838,589.0,
+mort_1y,Δ day 2 vs 24 h,0.025,0.004,0.042,,0.016
+prolonged_los,Admission + 24 h,0.704,0.655,0.745,568.0,
+prolonged_los,End of post-op day 1,0.758,0.714,0.796,568.0,
+prolonged_los,End of post-op day 2,0.788,0.748,0.825,568.0,
+prolonged_los,Δ day 2 vs 24 h,0.084,0.049,0.121,,0.0

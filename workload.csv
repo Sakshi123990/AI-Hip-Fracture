@@ -1,0 +1,4 @@
+threshold,flagged_per_100,long_caught,flagged_truly_long,days_left,days_left_iqr
+20%,33,64%,52%,7.7,5.0–13.2
+30%,21,46%,59%,7.8,5.0–13.7
+40%,13,33%,67%,8.7,5.0–14.7

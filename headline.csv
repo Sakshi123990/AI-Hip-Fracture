@@ -1,0 +1,5 @@
+outcome,label,n,events,auroc,auroc_lo,auroc_hi,oe,slope,ici,nhfs_auroc,gain_vs_nhfs,gain_vs_nhfs_lo,gain_vs_nhfs_hi,agecharlson_auroc,gain_vs_agecharlson,gain_vs_agecharlson_lo,gain_vs_agecharlson_hi,compact_auroc,compact_lo,compact_hi
+mort_30d,30-day mortality,676,42,0.821,0.772,0.865,0.84,0.89,0.0239,0.702,0.12,0.059,0.188,0.696,0.125,0.058,0.201,,,
+mort_1y,1-year mortality (full model),676,188,0.804,0.768,0.836,1.14,0.97,0.0423,0.777,0.027,-0.002,0.057,0.769,0.035,0.009,0.064,0.813,0.775,0.844
+prolonged_los,Stay > 7 days,654,178,0.772,0.732,0.809,1.3,1.06,0.0613,0.574,0.198,0.142,0.252,0.617,0.156,0.108,0.203,,,
+readmit_30d,30-day readmission,636,45,0.656,0.571,0.741,0.62,1.03,0.0443,0.603,0.053,-0.049,0.155,0.671,-0.015,-0.086,0.063,,,

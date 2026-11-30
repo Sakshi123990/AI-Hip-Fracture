@@ -1,0 +1,89 @@
+outcome_key,outcome,grouping,group,n,events,O/E,O/E lo,O/E hi,AUROC,AUROC lo,AUROC hi
+mort_30d,30-day mortality,Overall,All,676,42.0,0.84,0.6,1.11,0.821,0.772,0.865
+mort_30d,30-day mortality,Age,50–74,196,,0.92,0.33,1.56,,,
+mort_30d,30-day mortality,Age,75–84,194,,0.62,0.27,1.1,,,
+mort_30d,30-day mortality,Age,85–89,121,,0.98,0.43,1.64,0.715,0.576,0.843
+mort_30d,30-day mortality,Age,> 89,165,,0.87,0.54,1.28,0.723,0.605,0.823
+mort_30d,30-day mortality,Sex,Female,452,,1.0,0.68,1.37,0.87,0.824,0.917
+mort_30d,30-day mortality,Sex,Male,224,,0.64,0.37,1.02,0.72,0.622,0.809
+mort_30d,30-day mortality,Insurance,Medicaid,37,,1.18,0.0,2.72,,,
+mort_30d,30-day mortality,Insurance,Medicare/other,579,,0.86,0.62,1.13,0.802,0.75,0.854
+mort_30d,30-day mortality,Insurance,Private,60,,0.0,0.0,0.0,,,
+mort_30d,30-day mortality,Admission source,Direct / ED,307,,0.92,0.56,1.32,0.814,0.745,0.879
+mort_30d,30-day mortality,Admission source,Transferred in,369,,0.79,0.52,1.09,0.836,0.77,0.89
+mort_30d,30-day mortality,Year group,2017 - 2019,398,,0.85,0.56,1.16,0.788,0.725,0.843
+mort_30d,30-day mortality,Year group,2020 - 2022,278,,0.84,0.5,1.18,0.867,0.804,0.927
+mort_30d,30-day mortality,Surgery,Arthroplasty,190,,0.77,0.4,1.26,0.772,0.666,0.869
+mort_30d,30-day mortality,Surgery,Fixation,486,,0.87,0.61,1.18,0.841,0.784,0.886
+mort_30d,30-day mortality,Fracture type,Femoral neck,283,,0.75,0.4,1.09,0.774,0.701,0.852
+mort_30d,30-day mortality,Fracture type,Pertrochanteric,296,,1.0,0.65,1.4,0.846,0.785,0.899
+mort_30d,30-day mortality,Fracture type,Subtrochanteric,97,,0.58,0.12,1.15,,,
+mort_30d,30-day mortality,Race/ethnicity,Black,24,,1.18,0.0,2.78,,,
+mort_30d,30-day mortality,Race/ethnicity,Other/unknown,56,,0.58,0.0,1.35,,,
+mort_30d,30-day mortality,Race/ethnicity,White,577,,0.87,0.6,1.12,0.83,0.779,0.879
+mort_1y,1-year mortality,Overall,All,676,188.0,1.16,1.04,1.29,0.813,0.779,0.847
+mort_1y,1-year mortality,Age,50–74,196,,0.9,0.58,1.3,0.743,0.604,0.88
+mort_1y,1-year mortality,Age,75–84,194,,0.95,0.72,1.22,0.76,0.682,0.837
+mort_1y,1-year mortality,Age,85–89,121,,1.35,1.11,1.64,0.774,0.687,0.848
+mort_1y,1-year mortality,Age,> 89,165,,1.3,1.11,1.5,0.754,0.676,0.829
+mort_1y,1-year mortality,Sex,Female,452,,1.2,1.04,1.37,0.791,0.744,0.837
+mort_1y,1-year mortality,Sex,Male,224,,1.11,0.94,1.27,0.837,0.777,0.887
+mort_1y,1-year mortality,Insurance,Medicaid,37,,0.82,0.2,1.44,,,
+mort_1y,1-year mortality,Insurance,Medicare/other,579,,1.19,1.06,1.29,0.808,0.772,0.842
+mort_1y,1-year mortality,Insurance,Private,60,,0.94,0.33,1.91,,,
+mort_1y,1-year mortality,Admission source,Direct / ED,307,,1.21,1.01,1.4,0.818,0.768,0.868
+mort_1y,1-year mortality,Admission source,Transferred in,369,,1.13,0.96,1.28,0.809,0.765,0.861
+mort_1y,1-year mortality,Year group,2017 - 2019,398,,1.23,1.06,1.38,0.817,0.772,0.861
+mort_1y,1-year mortality,Year group,2020 - 2022,278,,1.07,0.9,1.26,0.809,0.75,0.864
+mort_1y,1-year mortality,Surgery,Arthroplasty,190,,1.23,1.02,1.42,0.828,0.762,0.891
+mort_1y,1-year mortality,Surgery,Fixation,486,,1.13,0.99,1.27,0.801,0.761,0.845
+mort_1y,1-year mortality,Fracture type,Femoral neck,283,,1.23,1.05,1.44,0.82,0.759,0.869
+mort_1y,1-year mortality,Fracture type,Pertrochanteric,296,,1.2,1.01,1.37,0.803,0.748,0.85
+mort_1y,1-year mortality,Fracture type,Subtrochanteric,97,,0.84,0.56,1.17,0.82,0.724,0.903
+mort_1y,1-year mortality,Race/ethnicity,Black,24,,1.12,0.37,2.2,,,
+mort_1y,1-year mortality,Race/ethnicity,Other/unknown,56,,0.96,0.61,1.35,0.823,0.695,0.913
+mort_1y,1-year mortality,Race/ethnicity,White,577,,1.2,1.07,1.35,0.826,0.791,0.858
+prolonged_los,Stay > 7 days,Overall,All,654,178.0,1.3,1.16,1.45,0.772,0.728,0.809
+prolonged_los,Stay > 7 days,Age,50–74,190,,1.39,1.14,1.62,0.86,0.799,0.913
+prolonged_los,Stay > 7 days,Age,75–84,191,,1.2,0.92,1.51,0.78,0.702,0.853
+prolonged_los,Stay > 7 days,Age,85–89,114,,1.49,1.1,1.93,0.657,0.552,0.762
+prolonged_los,Stay > 7 days,Age,> 89,159,,1.18,0.89,1.5,0.758,0.661,0.847
+prolonged_los,Stay > 7 days,Sex,Female,440,,1.32,1.12,1.55,0.751,0.7,0.798
+prolonged_los,Stay > 7 days,Sex,Male,214,,1.27,1.09,1.48,0.794,0.729,0.855
+prolonged_los,Stay > 7 days,Insurance,Medicaid,35,,2.0,1.32,2.85,0.634,0.446,0.804
+prolonged_los,Stay > 7 days,Insurance,Medicare/other,559,,1.23,1.08,1.38,0.769,0.722,0.807
+prolonged_los,Stay > 7 days,Insurance,Private,60,,1.46,0.93,1.93,0.884,0.785,0.961
+prolonged_los,Stay > 7 days,Admission source,Direct / ED,299,,1.36,1.13,1.62,0.748,0.693,0.804
+prolonged_los,Stay > 7 days,Admission source,Transferred in,355,,1.25,1.08,1.43,0.791,0.742,0.839
+prolonged_los,Stay > 7 days,Year group,2017 - 2019,384,,1.12,0.92,1.29,0.765,0.709,0.825
+prolonged_los,Stay > 7 days,Year group,2020 - 2022,270,,1.52,1.31,1.76,0.777,0.717,0.827
+prolonged_los,Stay > 7 days,Surgery,Arthroplasty,185,,1.3,1.05,1.57,0.781,0.694,0.858
+prolonged_los,Stay > 7 days,Surgery,Fixation,469,,1.3,1.13,1.47,0.769,0.719,0.818
+prolonged_los,Stay > 7 days,Fracture type,Femoral neck,276,,1.14,0.95,1.35,0.815,0.747,0.866
+prolonged_los,Stay > 7 days,Fracture type,Pertrochanteric,284,,1.48,1.24,1.71,0.752,0.69,0.815
+prolonged_los,Stay > 7 days,Fracture type,Subtrochanteric,94,,1.21,0.83,1.62,0.72,0.602,0.835
+prolonged_los,Stay > 7 days,Race/ethnicity,Black,22,,1.23,0.48,2.29,,,
+prolonged_los,Stay > 7 days,Race/ethnicity,Other/unknown,54,,1.98,1.55,2.54,0.777,0.647,0.899
+prolonged_los,Stay > 7 days,Race/ethnicity,White,559,,1.2,1.05,1.36,0.775,0.728,0.82
+readmit_30d,30-day readmission,Overall,All,636,45.0,0.62,0.45,0.8,0.656,0.565,0.737
+readmit_30d,30-day readmission,Age,50–74,183,,0.57,0.29,0.88,0.762,0.565,0.918
+readmit_30d,30-day readmission,Age,75–84,188,,0.42,0.17,0.68,,,
+readmit_30d,30-day readmission,Age,85–89,112,,0.62,0.23,1.06,,,
+readmit_30d,30-day readmission,Age,> 89,153,,0.92,0.52,1.34,0.609,0.468,0.735
+readmit_30d,30-day readmission,Sex,Female,430,,0.64,0.42,0.89,0.64,0.541,0.73
+readmit_30d,30-day readmission,Sex,Male,206,,0.59,0.33,0.85,0.699,0.558,0.837
+readmit_30d,30-day readmission,Insurance,Medicaid,35,,0.46,0.0,1.17,,,
+readmit_30d,30-day readmission,Insurance,Medicare/other,543,,0.65,0.46,0.84,0.658,0.568,0.731
+readmit_30d,30-day readmission,Insurance,Private,58,,0.42,0.0,1.06,,,
+readmit_30d,30-day readmission,Admission source,Direct / ED,292,,0.91,0.63,1.23,0.675,0.556,0.773
+readmit_30d,30-day readmission,Admission source,Transferred in,344,,0.38,0.21,0.58,0.628,0.523,0.723
+readmit_30d,30-day readmission,Year group,2017 - 2019,381,,0.63,0.41,0.83,0.688,0.572,0.788
+readmit_30d,30-day readmission,Year group,2020 - 2022,255,,0.62,0.34,0.91,0.612,0.486,0.75
+readmit_30d,30-day readmission,Surgery,Arthroplasty,176,,0.67,0.33,1.02,0.757,0.62,0.878
+readmit_30d,30-day readmission,Surgery,Fixation,460,,0.6,0.43,0.81,0.615,0.506,0.717
+readmit_30d,30-day readmission,Fracture type,Femoral neck,269,,0.63,0.39,0.92,0.753,0.65,0.854
+readmit_30d,30-day readmission,Fracture type,Pertrochanteric,275,,0.72,0.47,0.99,0.569,0.456,0.671
+readmit_30d,30-day readmission,Fracture type,Subtrochanteric,92,,0.29,0.0,0.65,,,
+readmit_30d,30-day readmission,Race/ethnicity,Black,22,,0.96,0.0,2.25,,,
+readmit_30d,30-day readmission,Race/ethnicity,Other/unknown,50,,0.33,0.0,0.83,,,
+readmit_30d,30-day readmission,Race/ethnicity,White,545,,0.58,0.41,0.76,0.661,0.57,0.746

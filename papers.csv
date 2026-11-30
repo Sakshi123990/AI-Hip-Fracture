@@ -1,0 +1,11 @@
+row,paper,item,auroc,lo,hi,kind,note
+1,Tian 2023 · long stay,"Tian's own result, 10-fold cross-validation",0.605,,,published,Decision tree after cross-validation (paper's Table 3)
+2,Tian 2023 · long stay,"Our data: 10-fold cross-validation",0.602,,,correct,Same recipe (decision tree on univariate-selected predictors)
+3,Tian 2023 · long stay,"Our data: recipe done correctly, held-out 30%",0.614,0.562,0.667,correct,"Selection on the training part only; 20 random splits"
+4,Tian 2023 · long stay,"Tian as published, ""original data""",0.988,,,published,Not stated as held out; the paper suggests overfitting
+5,Tian 2023 · long stay,"Our data: scored on the patients it was built on",1.000,,,shortcut,"An unpruned decision tree memorises its training patients"
+6,Lei 2024 · death,"Our data: recipe done correctly, real validation patients",0.719,0.673,0.758,correct,"Admission predictors, boosting, 20 random 70/30 splits (30-day death)"
+7,Lei 2024 · death,"Our data: best of 6 models picked on the validation set",0.759,0.700,0.807,shortcut,"The winner is chosen and scored on the same patients"
+8,Lei 2024 · death,"Lei's own result on new patients (external)",0.784,0.699,0.869,published,246 US patients (MIMIC-III)
+9,Lei 2024 · death,"Lei as published, random 30% of the same data",0.908,0.881,0.932,published,"SMOTETomek used; whether before or after the split is not stated"
+10,Lei 2024 · death,"Our data: oversampling before the split + selection + best of 6",0.986,0.982,0.989,shortcut,"Synthetic copies of training deaths end up in the validation set"

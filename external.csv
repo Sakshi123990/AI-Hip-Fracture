@@ -1,0 +1,7 @@
+row,model,short,site,auroc,lo,hi,oe,slope,pred,obs,note,kind
+1,Our model (Boston test),"Boston, 654 later patients (locked test)","Boston, later patients",0.772,0.732,0.809,1.3,1.06,,,"MIMIC-IV locked test, 654 patients, 178 long stays",ref
+2,Our model,"UC Irvine, 242 patients, frozen model",UC Irvine,0.687,0.604,0.76,1.03,0.79,26.5,27.3,"Frozen model, applied once to 242 patients (66 long stays)",ours
+3,"Our model, day-2 update","UC Irvine, 198 patients still in hospital after day 2",UC Irvine,0.681,0.593,0.761,1.1,0.77,28.9,31.8,"Frozen post-op day 2 model applied once (63 long stays). Same patients with the day-1 model: 0.670 (+0.011, 95% CI -0.011 to +0.034)",ours
+4,"Our model, shared predictors","UC Irvine, refit on 49 shared predictors",UC Irvine,0.704,0.625,0.777,0.82,0.74,33.2,27.3,"Refit on MIMIC using only predictors UC Irvine records (no orders, no comorbidity codes)",ours2
+5,Age + Charlson,"UC Irvine, same 242 patients",UC Irvine,0.623,0.539,0.702,1.33,0.91,20.6,27.3,Simple comparison score on the same 242 patients,comp
+6,"Our model, first run","UC Irvine, before the lab-table fix",UC Irvine,0.672,0.592,0.749,0.77,0.06,35.6,27.3,UC Irvine lab table held placeholder values and blood-gas and urine tests under blood-test names; kept on record,first

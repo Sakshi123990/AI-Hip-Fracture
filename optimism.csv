@@ -1,0 +1,23 @@
+outcome,order,shortcut,correct,with_shortcut,inflation,honest_temporal
+mort_30d,1,Report the best of 50 random splits,0.782,0.91,0.128,0.813
+mort_30d,2,Small study (400 train / 150 test): best of 200,0.734,0.926,0.192,0.813
+mort_30d,3,Choose the best of 12 models on the test set,0.812,0.796,-0.016,0.813
+mort_30d,4,Duplicate patients before splitting (logistic),0.765,0.894,0.129,0.813
+mort_30d,5,Duplicate patients before splitting (boosting),0.719,0.992,0.273,0.813
+mort_30d,6,Add information recorded after prediction time,0.782,0.862,0.08,0.813
+mort_30d,7,Add admission year,0.782,0.779,-0.003,0.813
+mort_30d,8,All shortcuts combined,0.782,1.0,0.218,0.813
+mort_1y,1,Report the best of 50 random splits,0.8,0.856,0.056,0.824
+mort_1y,2,Small study (400 train / 150 test): best of 200,0.745,0.887,0.142,0.824
+mort_1y,3,Choose the best of 12 models on the test set,0.792,0.814,0.022,0.824
+mort_1y,4,Duplicate patients before splitting (logistic),0.798,0.835,0.037,0.824
+mort_1y,5,Duplicate patients before splitting (boosting),0.793,0.917,0.124,0.824
+mort_1y,6,Add information recorded after prediction time,0.785,0.876,0.091,0.824
+mort_1y,7,Add admission year,0.785,0.786,0.001,0.824
+mort_1y,8,All shortcuts combined,0.785,0.97,0.185,0.824
+prolonged_los,1,Report the best of 50 random splits,0.763,0.826,0.063,0.744
+prolonged_los,2,Small study (400 train / 150 test): best of 200,0.717,0.859,0.142,0.744
+prolonged_los,3,Choose the best of 12 models on the test set,0.771,0.78,0.009,0.744
+prolonged_los,4,Duplicate patients before splitting (logistic),0.76,0.807,0.047,0.744
+prolonged_los,5,Duplicate patients before splitting (boosting),0.744,0.898,0.154,0.744
+prolonged_los,7,Add admission year,0.768,0.771,0.003,0.744

@@ -1,0 +1,25 @@
+outcome,rank,factor,effect,strength,kind
+mort_30d,1,Older age,raises risk,100,background
+mort_30d,2,Dementia,raises risk,53,background
+mort_30d,3,Lower hemoglobin,raises risk,48,clinical sign — may be treatable
+mort_30d,4,Female sex,lowers risk,47,background
+mort_30d,5,Higher Charlson comorbidity score,raises risk,45,background
+mort_30d,6,Telemetry ordered,raises risk,38,reflects care so far
+mort_30d,7,Heart failure,raises risk,36,background
+mort_30d,8,Lower body mass index,raises risk,31,background
+mort_1y,1,Older age,raises risk,100,background
+mort_1y,2,Dementia,raises risk,62,background
+mort_1y,3,Lower body mass index,raises risk,52,background
+mort_1y,4,Higher Charlson comorbidity score,raises risk,51,background
+mort_1y,5,Female sex,lowers risk,45,background
+mort_1y,6,Higher lactate,raises risk,44,clinical sign — may be treatable
+mort_1y,7,Heart failure,raises risk,37,background
+mort_1y,8,Higher BUN,raises risk,35,clinical sign — may be treatable
+prolonged_los,1,Longer wait from admission to surgery,raises risk,100,clinical sign — may be treatable
+prolonged_los,2,Lower hemoglobin,raises risk,89,clinical sign — may be treatable
+prolonged_los,3,Higher creatinine,raises risk,81,clinical sign — may be treatable
+prolonged_los,4,More medications given IV,raises risk,72,reflects care so far
+prolonged_los,5,Younger age,raises risk,71,background
+prolonged_los,6,Lower sodium,raises risk,64,clinical sign — may be treatable
+prolonged_los,7,More different medications,raises risk,64,reflects care so far
+prolonged_los,8,More IV medications,raises risk,61,reflects care so far

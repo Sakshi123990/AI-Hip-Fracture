@@ -1,0 +1,15 @@
+check,outcome,result_auroc,reference_auroc,delta,lo,hi,note
+Clinician orders removed,mort_30d,0.813,0.821,-0.008,-0.031,0.013,p = 0.491
+Clinician orders removed,prolonged_los,0.751,0.772,-0.022,-0.039,-0.006,p = 0.01
+Clinician orders removed,readmit_30d,0.647,0.656,-0.009,-0.038,0.017,p = 0.532
+Clinician orders removed,mort_1y,0.809,0.813,-0.004,-0.012,0.004,p = 0.29
+Shuffled outcomes (should be ~0.50),mort_1y,0.49,,,,,development cross-validation
+Shuffled outcomes (should be ~0.50),mort_30d,0.473,,,,,development cross-validation
+Shuffled outcomes (should be ~0.50),prolonged_los,0.517,,,,,development cross-validation
+Shuffled outcomes (should be ~0.50),readmit_30d,0.478,,,,,development cross-validation
+"Missed deaths: 5% of unconfirmed survivors, random",mort_30d,0.729,0.821,-0.092,,,19 deaths assumed
+"Missed deaths: 5% of unconfirmed survivors, risk-proportional",mort_30d,0.817,0.821,-0.004,,,19 deaths assumed
+"Missed deaths: 5% of unconfirmed survivors, inverse-risk (worst case)",mort_30d,0.647,0.821,-0.174,,,19 deaths assumed
+"Missed deaths: 5% of unconfirmed survivors, random",mort_1y,0.783,0.813,-0.03,,,20 deaths assumed
+"Missed deaths: 5% of unconfirmed survivors, risk-proportional",mort_1y,0.816,0.813,0.003,,,20 deaths assumed
+"Missed deaths: 5% of unconfirmed survivors, inverse-risk (worst case)",mort_1y,0.755,0.813,-0.058,,,20 deaths assumed

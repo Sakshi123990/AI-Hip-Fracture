@@ -1,0 +1,24 @@
+row,outcome,section,model,horizon,auroc,lo,hi,design,ref,why,honest,honest_label
+1,death,This project,Our model,30-day mortality,0.821,0.772,0.865,"MIMIC-IV; 676 later patients (2017–2022), locked test",,,,
+2,death,This project,"Our model (compact, 25 predictors)",1-year mortality,0.813,0.775,0.844,"MIMIC-IV; 676 later patients (2017–2022), locked test",,,,
+3,death,"Scores in use today, run on our same patients",NHFS score,30-day mortality,0.702,,,Same 676 test patients,1,,,
+4,death,"Scores in use today, run on our same patients",Age + Charlson index,30-day mortality,0.696,,,Same 676 test patients,2,,,
+5,death,"Scores in use today, run on our same patients",NHFS score,1-year mortality,0.777,,,Same 676 test patients,1,,,
+6,death,"Scores in use today, run on our same patients",Age + Charlson index,1-year mortality,0.769,,,Same 676 test patients,2,,,
+7,death,Published models tested on new patients,"Lei 2024, gradient boosting (national cohort)",In-hospital mortality,0.784,0.699,0.869,External: 246 US ICU patients (MIMIC-III),3,,,
+8,death,Published models tested on new patients,"Mosfeldt 2026, gradient boosting",12-month mortality,0.77,0.75,0.78,"External: 5,055 patients, 2 Stockholm hospitals",4,,,
+9,death,Published models tested on new patients,"Mosfeldt 2026, gradient boosting",1-month mortality,0.72,0.7,0.74,"External: 5,055 patients, 2 Stockholm hospitals",4,,,
+10,death,Published models tested on new patients,"Gong 2025, nomogram",1-year mortality,0.74,,,"Temporal: 399 later patients, same hospital",5,,,
+11,death,"Large registries, checked within the same data","Dutch Hip Fracture Audit 2025, logistic regression",30-day mortality,0.82,,,"74,396 patients; internal cross-validation",6,,,
+12,death,"Large registries, checked within the same data","Dutch Hip Fracture Audit 2025, logistic regression",1-year mortality,0.8,,,"74,396 patients; internal cross-validation",6,,,
+13,death,"Large registries, checked within the same data","Trad 2025, AdaBoost, pre-operative",30-day mortality,0.792,,,"62,492 NSQIP patients; held-out part of the same data",7,,,
+14,death,Higher numbers that need caution,"Lei 2024, same model, random split",In-hospital mortality,0.908,0.881,0.932,Random 30% of the same 90 hospitals,3,Why higher: test patients came from the same hospitals as training patients.|Same model on patients from a new source: 0.784. Its recipe run on our patients gives 0.72 done correctly and 0.99 if oversampling comes before the split.,0.784,"Same model, new patients"
+15,death,Higher numbers that need caution,"Trad 2025, CatBoost, post-operative",30-day mortality,0.885,,,Same NSQIP data; adds factors recorded after surgery,7,"Why higher: it adds post-operative factors recorded after surgery, so it is not a prediction made at the same point in care.|Same paper, before-surgery model: 0.792. In our data, adding information from after the prediction time alone added +0.08.",0.792,"Same paper, before-surgery model"
+16,stay,This project,"Our model, end of post-op day 1",Stay > 7 days,0.772,0.732,0.809,"MIMIC-IV; 654 later patients (2017–2022), locked test",,,,
+17,stay,This project,"Our model, updated end of post-op day 2",Stay > 7 days,0.788,0.748,0.825,568 later patients still in hospital at day 2,,,,
+18,stay,"Scores in use today, run on our same patients",NHFS score,Stay > 7 days,0.574,,,Same test patients,1,,,
+19,stay,"Scores in use today, run on our same patients",Age + Charlson index,Stay > 7 days,0.617,,,Same test patients,2,,,
+20,stay,"Published models, checked within the same data","Diaz-Ledezma 2022, neural network",Stay ≥ 14 days,0.742,,,"2,686 patients, 43 Chilean hospitals; random 20% held out",8,,,
+21,stay,"Published models, checked within the same data","Schneider 2021, logistic regression",Stay ≥ 14 days,0.74,,,"77,144 NSQIP patients; random third held out",9,,,
+22,stay,Higher numbers that need caution,"Liu 2024, random forest",Stay > 12 days,0.846,,,"360 patients, 1 hospital; 30 long stays in the test set",10,"Why higher: training score 1.000 (memorised); one small test set swings by chance.|Simpler model on the same split: 0.732. In our data, 95% of studies this small landed between 0.60 and 0.81, some as high as 0.86.",0.732,"Same paper, simpler (Lasso) model"
+23,stay,Higher numbers that need caution,"Tian 2023, decision tree",Extended stay,0.988,,,1 hospital; scored on the patients it was built on,11,"Why higher: 0.988 was scored on the same patients the model learned from.|After proper cross-validation the same model scored 0.605 (best model 0.712). Its recipe on our patients: 1.000 on its own data, 0.602 under cross-validation.",0.605,"Same model, proper cross-validation"

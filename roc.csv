@@ -1,0 +1,613 @@
+outcome,model,fpr,tpr
+mort_30d,Our model,0.0,0.0
+mort_30d,Our model,0.02,0.0238
+mort_30d,Our model,0.04,0.119
+mort_30d,Our model,0.06,0.2381
+mort_30d,Our model,0.08,0.3095
+mort_30d,Our model,0.1,0.4286
+mort_30d,Our model,0.12,0.4762
+mort_30d,Our model,0.14,0.5
+mort_30d,Our model,0.16,0.5714
+mort_30d,Our model,0.18,0.5714
+mort_30d,Our model,0.2,0.619
+mort_30d,Our model,0.22,0.6667
+mort_30d,Our model,0.24,0.7143
+mort_30d,Our model,0.26,0.7143
+mort_30d,Our model,0.28,0.7143
+mort_30d,Our model,0.3,0.7619
+mort_30d,Our model,0.32,0.7857
+mort_30d,Our model,0.34,0.8095
+mort_30d,Our model,0.36,0.8333
+mort_30d,Our model,0.38,0.9286
+mort_30d,Our model,0.4,0.9286
+mort_30d,Our model,0.42,0.9762
+mort_30d,Our model,0.44,1.0
+mort_30d,Our model,0.46,1.0
+mort_30d,Our model,0.48,1.0
+mort_30d,Our model,0.5,1.0
+mort_30d,Our model,0.52,1.0
+mort_30d,Our model,0.54,1.0
+mort_30d,Our model,0.56,1.0
+mort_30d,Our model,0.58,1.0
+mort_30d,Our model,0.6,1.0
+mort_30d,Our model,0.62,1.0
+mort_30d,Our model,0.64,1.0
+mort_30d,Our model,0.66,1.0
+mort_30d,Our model,0.68,1.0
+mort_30d,Our model,0.7,1.0
+mort_30d,Our model,0.72,1.0
+mort_30d,Our model,0.74,1.0
+mort_30d,Our model,0.76,1.0
+mort_30d,Our model,0.78,1.0
+mort_30d,Our model,0.8,1.0
+mort_30d,Our model,0.82,1.0
+mort_30d,Our model,0.84,1.0
+mort_30d,Our model,0.86,1.0
+mort_30d,Our model,0.88,1.0
+mort_30d,Our model,0.9,1.0
+mort_30d,Our model,0.92,1.0
+mort_30d,Our model,0.94,1.0
+mort_30d,Our model,0.96,1.0
+mort_30d,Our model,0.98,1.0
+mort_30d,Our model,1.0,1.0
+mort_30d,Age + Charlson,0.0,0.0
+mort_30d,Age + Charlson,0.02,0.0
+mort_30d,Age + Charlson,0.04,0.0238
+mort_30d,Age + Charlson,0.06,0.1244
+mort_30d,Age + Charlson,0.08,0.1412
+mort_30d,Age + Charlson,0.1,0.2381
+mort_30d,Age + Charlson,0.12,0.3135
+mort_30d,Age + Charlson,0.14,0.3571
+mort_30d,Age + Charlson,0.16,0.3581
+mort_30d,Age + Charlson,0.18,0.3855
+mort_30d,Age + Charlson,0.2,0.4286
+mort_30d,Age + Charlson,0.22,0.4286
+mort_30d,Age + Charlson,0.24,0.4286
+mort_30d,Age + Charlson,0.26,0.4673
+mort_30d,Age + Charlson,0.28,0.5126
+mort_30d,Age + Charlson,0.3,0.5579
+mort_30d,Age + Charlson,0.32,0.6429
+mort_30d,Age + Charlson,0.34,0.7143
+mort_30d,Age + Charlson,0.36,0.7143
+mort_30d,Age + Charlson,0.38,0.7619
+mort_30d,Age + Charlson,0.4,0.7619
+mort_30d,Age + Charlson,0.42,0.7619
+mort_30d,Age + Charlson,0.44,0.7619
+mort_30d,Age + Charlson,0.46,0.7857
+mort_30d,Age + Charlson,0.48,0.7857
+mort_30d,Age + Charlson,0.5,0.7857
+mort_30d,Age + Charlson,0.52,0.7857
+mort_30d,Age + Charlson,0.54,0.7857
+mort_30d,Age + Charlson,0.56,0.7857
+mort_30d,Age + Charlson,0.58,0.8333
+mort_30d,Age + Charlson,0.6,0.8333
+mort_30d,Age + Charlson,0.62,0.8571
+mort_30d,Age + Charlson,0.64,0.881
+mort_30d,Age + Charlson,0.66,0.8867
+mort_30d,Age + Charlson,0.68,0.9048
+mort_30d,Age + Charlson,0.7,0.9048
+mort_30d,Age + Charlson,0.72,0.9286
+mort_30d,Age + Charlson,0.74,0.9286
+mort_30d,Age + Charlson,0.76,0.9286
+mort_30d,Age + Charlson,0.78,0.9406
+mort_30d,Age + Charlson,0.8,0.9524
+mort_30d,Age + Charlson,0.82,0.9524
+mort_30d,Age + Charlson,0.84,0.9524
+mort_30d,Age + Charlson,0.86,0.9762
+mort_30d,Age + Charlson,0.88,0.9762
+mort_30d,Age + Charlson,0.9,1.0
+mort_30d,Age + Charlson,0.92,1.0
+mort_30d,Age + Charlson,0.94,1.0
+mort_30d,Age + Charlson,0.96,1.0
+mort_30d,Age + Charlson,0.98,1.0
+mort_30d,Age + Charlson,1.0,1.0
+mort_30d,NHFS (refit),0.0,0.0
+mort_30d,NHFS (refit),0.02,0.0019
+mort_30d,NHFS (refit),0.04,0.0087
+mort_30d,NHFS (refit),0.06,0.0154
+mort_30d,NHFS (refit),0.08,0.0221
+mort_30d,NHFS (refit),0.1,0.0681
+mort_30d,NHFS (refit),0.12,0.1277
+mort_30d,NHFS (refit),0.14,0.1874
+mort_30d,NHFS (refit),0.16,0.2471
+mort_30d,NHFS (refit),0.18,0.3068
+mort_30d,NHFS (refit),0.2,0.3664
+mort_30d,NHFS (refit),0.22,0.4261
+mort_30d,NHFS (refit),0.24,0.4685
+mort_30d,NHFS (refit),0.26,0.5101
+mort_30d,NHFS (refit),0.28,0.5518
+mort_30d,NHFS (refit),0.3,0.5934
+mort_30d,NHFS (refit),0.32,0.6351
+mort_30d,NHFS (refit),0.34,0.6767
+mort_30d,NHFS (refit),0.36,0.7184
+mort_30d,NHFS (refit),0.38,0.76
+mort_30d,NHFS (refit),0.4,0.8016
+mort_30d,NHFS (refit),0.42,0.8433
+mort_30d,NHFS (refit),0.44,0.8849
+mort_30d,NHFS (refit),0.46,0.9058
+mort_30d,NHFS (refit),0.48,0.9077
+mort_30d,NHFS (refit),0.5,0.9096
+mort_30d,NHFS (refit),0.52,0.9115
+mort_30d,NHFS (refit),0.54,0.9135
+mort_30d,NHFS (refit),0.56,0.9154
+mort_30d,NHFS (refit),0.58,0.9173
+mort_30d,NHFS (refit),0.6,0.9192
+mort_30d,NHFS (refit),0.62,0.9212
+mort_30d,NHFS (refit),0.64,0.9231
+mort_30d,NHFS (refit),0.66,0.925
+mort_30d,NHFS (refit),0.68,0.9269
+mort_30d,NHFS (refit),0.7,0.929
+mort_30d,NHFS (refit),0.72,0.9316
+mort_30d,NHFS (refit),0.74,0.9343
+mort_30d,NHFS (refit),0.76,0.937
+mort_30d,NHFS (refit),0.78,0.9396
+mort_30d,NHFS (refit),0.8,0.9423
+mort_30d,NHFS (refit),0.82,0.945
+mort_30d,NHFS (refit),0.84,0.9477
+mort_30d,NHFS (refit),0.86,0.9503
+mort_30d,NHFS (refit),0.88,0.9573
+mort_30d,NHFS (refit),0.9,0.9771
+mort_30d,NHFS (refit),0.92,0.9843
+mort_30d,NHFS (refit),0.94,0.9915
+mort_30d,NHFS (refit),0.96,0.9987
+mort_30d,NHFS (refit),0.98,1.0
+mort_30d,NHFS (refit),1.0,1.0
+mort_1y,Our model,0.0,0.0319
+mort_1y,Our model,0.02,0.1436
+mort_1y,Our model,0.04,0.2394
+mort_1y,Our model,0.06,0.2979
+mort_1y,Our model,0.08,0.383
+mort_1y,Our model,0.1,0.4309
+mort_1y,Our model,0.12,0.5106
+mort_1y,Our model,0.14,0.5691
+mort_1y,Our model,0.16,0.6543
+mort_1y,Our model,0.18,0.6702
+mort_1y,Our model,0.2,0.7021
+mort_1y,Our model,0.22,0.7234
+mort_1y,Our model,0.24,0.734
+mort_1y,Our model,0.26,0.7606
+mort_1y,Our model,0.28,0.7713
+mort_1y,Our model,0.3,0.7819
+mort_1y,Our model,0.32,0.8085
+mort_1y,Our model,0.34,0.8138
+mort_1y,Our model,0.36,0.8298
+mort_1y,Our model,0.38,0.8457
+mort_1y,Our model,0.4,0.8564
+mort_1y,Our model,0.42,0.8617
+mort_1y,Our model,0.44,0.883
+mort_1y,Our model,0.46,0.8883
+mort_1y,Our model,0.48,0.8936
+mort_1y,Our model,0.5,0.8936
+mort_1y,Our model,0.52,0.8989
+mort_1y,Our model,0.54,0.9149
+mort_1y,Our model,0.56,0.9255
+mort_1y,Our model,0.58,0.9362
+mort_1y,Our model,0.6,0.9628
+mort_1y,Our model,0.62,0.9628
+mort_1y,Our model,0.64,0.9628
+mort_1y,Our model,0.66,0.9628
+mort_1y,Our model,0.68,0.9681
+mort_1y,Our model,0.7,0.9734
+mort_1y,Our model,0.72,0.9734
+mort_1y,Our model,0.74,0.9787
+mort_1y,Our model,0.76,0.9787
+mort_1y,Our model,0.78,0.9787
+mort_1y,Our model,0.8,0.9787
+mort_1y,Our model,0.82,0.9787
+mort_1y,Our model,0.84,0.9787
+mort_1y,Our model,0.86,0.9787
+mort_1y,Our model,0.88,0.9787
+mort_1y,Our model,0.9,0.9787
+mort_1y,Our model,0.92,0.9787
+mort_1y,Our model,0.94,0.984
+mort_1y,Our model,0.96,1.0
+mort_1y,Our model,0.98,1.0
+mort_1y,Our model,1.0,1.0
+mort_1y,Age + Charlson,0.0,0.016
+mort_1y,Age + Charlson,0.02,0.0366
+mort_1y,Age + Charlson,0.04,0.0891
+mort_1y,Age + Charlson,0.06,0.2499
+mort_1y,Age + Charlson,0.08,0.3089
+mort_1y,Age + Charlson,0.1,0.3723
+mort_1y,Age + Charlson,0.12,0.4043
+mort_1y,Age + Charlson,0.14,0.4202
+mort_1y,Age + Charlson,0.16,0.4555
+mort_1y,Age + Charlson,0.18,0.4894
+mort_1y,Age + Charlson,0.2,0.5479
+mort_1y,Age + Charlson,0.22,0.5957
+mort_1y,Age + Charlson,0.24,0.6402
+mort_1y,Age + Charlson,0.26,0.6878
+mort_1y,Age + Charlson,0.28,0.7192
+mort_1y,Age + Charlson,0.3,0.7385
+mort_1y,Age + Charlson,0.32,0.7539
+mort_1y,Age + Charlson,0.34,0.7819
+mort_1y,Age + Charlson,0.36,0.7872
+mort_1y,Age + Charlson,0.38,0.7901
+mort_1y,Age + Charlson,0.4,0.7983
+mort_1y,Age + Charlson,0.42,0.8217
+mort_1y,Age + Charlson,0.44,0.8348
+mort_1y,Age + Charlson,0.46,0.8617
+mort_1y,Age + Charlson,0.48,0.867
+mort_1y,Age + Charlson,0.5,0.8777
+mort_1y,Age + Charlson,0.52,0.8883
+mort_1y,Age + Charlson,0.54,0.8936
+mort_1y,Age + Charlson,0.56,0.9077
+mort_1y,Age + Charlson,0.58,0.9202
+mort_1y,Age + Charlson,0.6,0.9304
+mort_1y,Age + Charlson,0.62,0.9313
+mort_1y,Age + Charlson,0.64,0.9362
+mort_1y,Age + Charlson,0.66,0.9415
+mort_1y,Age + Charlson,0.68,0.9483
+mort_1y,Age + Charlson,0.7,0.9521
+mort_1y,Age + Charlson,0.72,0.9521
+mort_1y,Age + Charlson,0.74,0.9574
+mort_1y,Age + Charlson,0.76,0.9628
+mort_1y,Age + Charlson,0.78,0.9628
+mort_1y,Age + Charlson,0.8,0.9681
+mort_1y,Age + Charlson,0.82,0.9755
+mort_1y,Age + Charlson,0.84,0.9787
+mort_1y,Age + Charlson,0.86,0.9787
+mort_1y,Age + Charlson,0.88,0.983
+mort_1y,Age + Charlson,0.9,0.9894
+mort_1y,Age + Charlson,0.92,0.9894
+mort_1y,Age + Charlson,0.94,0.9894
+mort_1y,Age + Charlson,0.96,0.9894
+mort_1y,Age + Charlson,0.98,1.0
+mort_1y,Age + Charlson,1.0,1.0
+mort_1y,NHFS (refit),0.0,0.0053
+mort_1y,NHFS (refit),0.02,0.1076
+mort_1y,NHFS (refit),0.04,0.1948
+mort_1y,NHFS (refit),0.06,0.2566
+mort_1y,NHFS (refit),0.08,0.3185
+mort_1y,NHFS (refit),0.1,0.3804
+mort_1y,NHFS (refit),0.12,0.4422
+mort_1y,NHFS (refit),0.14,0.4964
+mort_1y,NHFS (refit),0.16,0.5261
+mort_1y,NHFS (refit),0.18,0.5557
+mort_1y,NHFS (refit),0.2,0.5854
+mort_1y,NHFS (refit),0.22,0.6151
+mort_1y,NHFS (refit),0.24,0.6447
+mort_1y,NHFS (refit),0.26,0.6744
+mort_1y,NHFS (refit),0.28,0.7041
+mort_1y,NHFS (refit),0.3,0.7337
+mort_1y,NHFS (refit),0.32,0.7634
+mort_1y,NHFS (refit),0.34,0.7931
+mort_1y,NHFS (refit),0.36,0.8128
+mort_1y,NHFS (refit),0.38,0.8216
+mort_1y,NHFS (refit),0.4,0.8304
+mort_1y,NHFS (refit),0.42,0.8393
+mort_1y,NHFS (refit),0.44,0.8481
+mort_1y,NHFS (refit),0.46,0.857
+mort_1y,NHFS (refit),0.48,0.8658
+mort_1y,NHFS (refit),0.5,0.8747
+mort_1y,NHFS (refit),0.52,0.8835
+mort_1y,NHFS (refit),0.54,0.8924
+mort_1y,NHFS (refit),0.56,0.9012
+mort_1y,NHFS (refit),0.58,0.91
+mort_1y,NHFS (refit),0.6,0.9189
+mort_1y,NHFS (refit),0.62,0.9277
+mort_1y,NHFS (refit),0.64,0.9327
+mort_1y,NHFS (refit),0.66,0.9356
+mort_1y,NHFS (refit),0.68,0.9385
+mort_1y,NHFS (refit),0.7,0.9414
+mort_1y,NHFS (refit),0.72,0.9443
+mort_1y,NHFS (refit),0.74,0.9471
+mort_1y,NHFS (refit),0.76,0.95
+mort_1y,NHFS (refit),0.78,0.9529
+mort_1y,NHFS (refit),0.8,0.9558
+mort_1y,NHFS (refit),0.82,0.9587
+mort_1y,NHFS (refit),0.84,0.9616
+mort_1y,NHFS (refit),0.86,0.9738
+mort_1y,NHFS (refit),0.88,0.9852
+mort_1y,NHFS (refit),0.9,0.9877
+mort_1y,NHFS (refit),0.92,0.9903
+mort_1y,NHFS (refit),0.94,0.9928
+mort_1y,NHFS (refit),0.96,0.9953
+mort_1y,NHFS (refit),0.98,0.9976
+mort_1y,NHFS (refit),1.0,1.0
+prolonged_los,Our model,0.0,0.0449
+prolonged_los,Our model,0.02,0.2303
+prolonged_los,Our model,0.04,0.3146
+prolonged_los,Our model,0.06,0.3258
+prolonged_los,Our model,0.08,0.3539
+prolonged_los,Our model,0.1,0.4213
+prolonged_los,Our model,0.12,0.4607
+prolonged_los,Our model,0.14,0.4888
+prolonged_los,Our model,0.16,0.5225
+prolonged_los,Our model,0.18,0.5562
+prolonged_los,Our model,0.2,0.6124
+prolonged_los,Our model,0.22,0.6404
+prolonged_los,Our model,0.24,0.6573
+prolonged_los,Our model,0.26,0.6685
+prolonged_los,Our model,0.28,0.6742
+prolonged_los,Our model,0.3,0.7303
+prolonged_los,Our model,0.32,0.7472
+prolonged_los,Our model,0.34,0.7584
+prolonged_los,Our model,0.36,0.764
+prolonged_los,Our model,0.38,0.7697
+prolonged_los,Our model,0.4,0.7697
+prolonged_los,Our model,0.42,0.7809
+prolonged_los,Our model,0.44,0.7978
+prolonged_los,Our model,0.46,0.8202
+prolonged_los,Our model,0.48,0.8258
+prolonged_los,Our model,0.5,0.8427
+prolonged_los,Our model,0.52,0.8596
+prolonged_los,Our model,0.54,0.8708
+prolonged_los,Our model,0.56,0.8708
+prolonged_los,Our model,0.58,0.8764
+prolonged_los,Our model,0.6,0.882
+prolonged_los,Our model,0.62,0.8989
+prolonged_los,Our model,0.64,0.8989
+prolonged_los,Our model,0.66,0.9101
+prolonged_los,Our model,0.68,0.927
+prolonged_los,Our model,0.7,0.9326
+prolonged_los,Our model,0.72,0.9326
+prolonged_los,Our model,0.74,0.9326
+prolonged_los,Our model,0.76,0.9438
+prolonged_los,Our model,0.78,0.9551
+prolonged_los,Our model,0.8,0.9663
+prolonged_los,Our model,0.82,0.9719
+prolonged_los,Our model,0.84,0.9775
+prolonged_los,Our model,0.86,0.9775
+prolonged_los,Our model,0.88,0.9775
+prolonged_los,Our model,0.9,0.9831
+prolonged_los,Our model,0.92,0.9888
+prolonged_los,Our model,0.94,1.0
+prolonged_los,Our model,0.96,1.0
+prolonged_los,Our model,0.98,1.0
+prolonged_los,Our model,1.0,1.0
+prolonged_los,Age + Charlson,0.0,0.0056
+prolonged_los,Age + Charlson,0.02,0.0562
+prolonged_los,Age + Charlson,0.04,0.0955
+prolonged_los,Age + Charlson,0.06,0.1629
+prolonged_los,Age + Charlson,0.08,0.1802
+prolonged_los,Age + Charlson,0.1,0.2135
+prolonged_los,Age + Charlson,0.12,0.2303
+prolonged_los,Age + Charlson,0.14,0.264
+prolonged_los,Age + Charlson,0.16,0.2762
+prolonged_los,Age + Charlson,0.18,0.3196
+prolonged_los,Age + Charlson,0.2,0.3483
+prolonged_los,Age + Charlson,0.22,0.4101
+prolonged_los,Age + Charlson,0.24,0.4249
+prolonged_los,Age + Charlson,0.26,0.4438
+prolonged_los,Age + Charlson,0.28,0.4679
+prolonged_los,Age + Charlson,0.3,0.5045
+prolonged_los,Age + Charlson,0.32,0.5056
+prolonged_los,Age + Charlson,0.34,0.5219
+prolonged_los,Age + Charlson,0.36,0.5393
+prolonged_los,Age + Charlson,0.38,0.5393
+prolonged_los,Age + Charlson,0.4,0.5611
+prolonged_los,Age + Charlson,0.42,0.5891
+prolonged_los,Age + Charlson,0.44,0.618
+prolonged_los,Age + Charlson,0.46,0.6404
+prolonged_los,Age + Charlson,0.48,0.6573
+prolonged_los,Age + Charlson,0.5,0.6643
+prolonged_los,Age + Charlson,0.52,0.6798
+prolonged_los,Age + Charlson,0.54,0.6888
+prolonged_los,Age + Charlson,0.56,0.691
+prolonged_los,Age + Charlson,0.58,0.6971
+prolonged_los,Age + Charlson,0.6,0.7169
+prolonged_los,Age + Charlson,0.62,0.7352
+prolonged_los,Age + Charlson,0.64,0.7573
+prolonged_los,Age + Charlson,0.66,0.7753
+prolonged_los,Age + Charlson,0.68,0.7822
+prolonged_los,Age + Charlson,0.7,0.7906
+prolonged_los,Age + Charlson,0.72,0.8125
+prolonged_los,Age + Charlson,0.74,0.8458
+prolonged_los,Age + Charlson,0.76,0.8582
+prolonged_los,Age + Charlson,0.78,0.8764
+prolonged_los,Age + Charlson,0.8,0.88
+prolonged_los,Age + Charlson,0.82,0.8941
+prolonged_los,Age + Charlson,0.84,0.9098
+prolonged_los,Age + Charlson,0.86,0.9256
+prolonged_los,Age + Charlson,0.88,0.9494
+prolonged_los,Age + Charlson,0.9,0.956
+prolonged_los,Age + Charlson,0.92,0.9607
+prolonged_los,Age + Charlson,0.94,0.9676
+prolonged_los,Age + Charlson,0.96,0.9904
+prolonged_los,Age + Charlson,0.98,0.9958
+prolonged_los,Age + Charlson,1.0,1.0
+prolonged_los,NHFS (refit),0.0,0.0056
+prolonged_los,NHFS (refit),0.02,0.0436
+prolonged_los,NHFS (refit),0.04,0.0703
+prolonged_los,NHFS (refit),0.06,0.0971
+prolonged_los,NHFS (refit),0.08,0.1257
+prolonged_los,NHFS (refit),0.1,0.1569
+prolonged_los,NHFS (refit),0.12,0.1881
+prolonged_los,NHFS (refit),0.14,0.2193
+prolonged_los,NHFS (refit),0.16,0.2505
+prolonged_los,NHFS (refit),0.18,0.2817
+prolonged_los,NHFS (refit),0.2,0.3117
+prolonged_los,NHFS (refit),0.22,0.3334
+prolonged_los,NHFS (refit),0.24,0.3551
+prolonged_los,NHFS (refit),0.26,0.3768
+prolonged_los,NHFS (refit),0.28,0.3985
+prolonged_los,NHFS (refit),0.3,0.4201
+prolonged_los,NHFS (refit),0.32,0.4418
+prolonged_los,NHFS (refit),0.34,0.4635
+prolonged_los,NHFS (refit),0.36,0.4852
+prolonged_los,NHFS (refit),0.38,0.5069
+prolonged_los,NHFS (refit),0.4,0.5285
+prolonged_los,NHFS (refit),0.42,0.5502
+prolonged_los,NHFS (refit),0.44,0.5698
+prolonged_los,NHFS (refit),0.46,0.5868
+prolonged_los,NHFS (refit),0.48,0.6039
+prolonged_los,NHFS (refit),0.5,0.621
+prolonged_los,NHFS (refit),0.52,0.6381
+prolonged_los,NHFS (refit),0.54,0.6552
+prolonged_los,NHFS (refit),0.56,0.6722
+prolonged_los,NHFS (refit),0.58,0.6893
+prolonged_los,NHFS (refit),0.6,0.7064
+prolonged_los,NHFS (refit),0.62,0.7235
+prolonged_los,NHFS (refit),0.64,0.7405
+prolonged_los,NHFS (refit),0.66,0.7576
+prolonged_los,NHFS (refit),0.68,0.7747
+prolonged_los,NHFS (refit),0.7,0.7826
+prolonged_los,NHFS (refit),0.72,0.7902
+prolonged_los,NHFS (refit),0.74,0.7977
+prolonged_los,NHFS (refit),0.76,0.8053
+prolonged_los,NHFS (refit),0.78,0.8128
+prolonged_los,NHFS (refit),0.8,0.8204
+prolonged_los,NHFS (refit),0.82,0.828
+prolonged_los,NHFS (refit),0.84,0.8355
+prolonged_los,NHFS (refit),0.86,0.8431
+prolonged_los,NHFS (refit),0.88,0.8507
+prolonged_los,NHFS (refit),0.9,0.8843
+prolonged_los,NHFS (refit),0.92,0.9155
+prolonged_los,NHFS (refit),0.94,0.9422
+prolonged_los,NHFS (refit),0.96,0.969
+prolonged_los,NHFS (refit),0.98,0.9851
+prolonged_los,NHFS (refit),1.0,1.0
+readmit_30d,Our model,0.0,0.0444
+readmit_30d,Our model,0.02,0.1333
+readmit_30d,Our model,0.04,0.1333
+readmit_30d,Our model,0.06,0.1778
+readmit_30d,Our model,0.08,0.1778
+readmit_30d,Our model,0.1,0.1778
+readmit_30d,Our model,0.12,0.2222
+readmit_30d,Our model,0.14,0.2222
+readmit_30d,Our model,0.16,0.2222
+readmit_30d,Our model,0.18,0.2889
+readmit_30d,Our model,0.2,0.3333
+readmit_30d,Our model,0.22,0.3333
+readmit_30d,Our model,0.24,0.4
+readmit_30d,Our model,0.26,0.4667
+readmit_30d,Our model,0.28,0.4889
+readmit_30d,Our model,0.3,0.5111
+readmit_30d,Our model,0.32,0.6
+readmit_30d,Our model,0.34,0.6
+readmit_30d,Our model,0.36,0.6
+readmit_30d,Our model,0.38,0.6
+readmit_30d,Our model,0.4,0.6222
+readmit_30d,Our model,0.42,0.6444
+readmit_30d,Our model,0.44,0.6667
+readmit_30d,Our model,0.46,0.7111
+readmit_30d,Our model,0.48,0.7556
+readmit_30d,Our model,0.5,0.7556
+readmit_30d,Our model,0.52,0.7556
+readmit_30d,Our model,0.54,0.8
+readmit_30d,Our model,0.56,0.8222
+readmit_30d,Our model,0.58,0.8222
+readmit_30d,Our model,0.6,0.8222
+readmit_30d,Our model,0.62,0.8444
+readmit_30d,Our model,0.64,0.8444
+readmit_30d,Our model,0.66,0.8667
+readmit_30d,Our model,0.68,0.8889
+readmit_30d,Our model,0.7,0.8889
+readmit_30d,Our model,0.72,0.8889
+readmit_30d,Our model,0.74,0.8889
+readmit_30d,Our model,0.76,0.9111
+readmit_30d,Our model,0.78,0.9111
+readmit_30d,Our model,0.8,0.9333
+readmit_30d,Our model,0.82,0.9333
+readmit_30d,Our model,0.84,0.9333
+readmit_30d,Our model,0.86,0.9333
+readmit_30d,Our model,0.88,0.9333
+readmit_30d,Our model,0.9,0.9333
+readmit_30d,Our model,0.92,0.9556
+readmit_30d,Our model,0.94,0.9778
+readmit_30d,Our model,0.96,0.9778
+readmit_30d,Our model,0.98,0.9778
+readmit_30d,Our model,1.0,1.0
+readmit_30d,Age + Charlson,0.0,0.0222
+readmit_30d,Age + Charlson,0.02,0.0444
+readmit_30d,Age + Charlson,0.04,0.0667
+readmit_30d,Age + Charlson,0.06,0.1333
+readmit_30d,Age + Charlson,0.08,0.1778
+readmit_30d,Age + Charlson,0.1,0.2444
+readmit_30d,Age + Charlson,0.12,0.2444
+readmit_30d,Age + Charlson,0.14,0.3055
+readmit_30d,Age + Charlson,0.16,0.3333
+readmit_30d,Age + Charlson,0.18,0.3778
+readmit_30d,Age + Charlson,0.2,0.3778
+readmit_30d,Age + Charlson,0.22,0.4341
+readmit_30d,Age + Charlson,0.24,0.4667
+readmit_30d,Age + Charlson,0.26,0.4813
+readmit_30d,Age + Charlson,0.28,0.4889
+readmit_30d,Age + Charlson,0.3,0.5111
+readmit_30d,Age + Charlson,0.32,0.5336
+readmit_30d,Age + Charlson,0.34,0.5778
+readmit_30d,Age + Charlson,0.36,0.6
+readmit_30d,Age + Charlson,0.38,0.6
+readmit_30d,Age + Charlson,0.4,0.6222
+readmit_30d,Age + Charlson,0.42,0.6444
+readmit_30d,Age + Charlson,0.44,0.6667
+readmit_30d,Age + Charlson,0.46,0.6909
+readmit_30d,Age + Charlson,0.48,0.7185
+readmit_30d,Age + Charlson,0.5,0.7462
+readmit_30d,Age + Charlson,0.52,0.7738
+readmit_30d,Age + Charlson,0.54,0.8153
+readmit_30d,Age + Charlson,0.56,0.8444
+readmit_30d,Age + Charlson,0.58,0.8667
+readmit_30d,Age + Charlson,0.6,0.8889
+readmit_30d,Age + Charlson,0.62,0.8889
+readmit_30d,Age + Charlson,0.64,0.8889
+readmit_30d,Age + Charlson,0.66,0.8889
+readmit_30d,Age + Charlson,0.68,0.9111
+readmit_30d,Age + Charlson,0.7,0.9333
+readmit_30d,Age + Charlson,0.72,0.9333
+readmit_30d,Age + Charlson,0.74,0.9333
+readmit_30d,Age + Charlson,0.76,0.9333
+readmit_30d,Age + Charlson,0.78,0.9333
+readmit_30d,Age + Charlson,0.8,0.9333
+readmit_30d,Age + Charlson,0.82,0.9333
+readmit_30d,Age + Charlson,0.84,0.9333
+readmit_30d,Age + Charlson,0.86,0.9333
+readmit_30d,Age + Charlson,0.88,0.9556
+readmit_30d,Age + Charlson,0.9,0.9556
+readmit_30d,Age + Charlson,0.92,0.9556
+readmit_30d,Age + Charlson,0.94,0.9586
+readmit_30d,Age + Charlson,0.96,0.9778
+readmit_30d,Age + Charlson,0.98,1.0
+readmit_30d,Age + Charlson,1.0,1.0
+readmit_30d,NHFS (refit),0.0,0.0
+readmit_30d,NHFS (refit),0.02,0.0614
+readmit_30d,NHFS (refit),0.04,0.1028
+readmit_30d,NHFS (refit),0.06,0.1443
+readmit_30d,NHFS (refit),0.08,0.1828
+readmit_30d,NHFS (refit),0.1,0.2087
+readmit_30d,NHFS (refit),0.12,0.2347
+readmit_30d,NHFS (refit),0.14,0.2606
+readmit_30d,NHFS (refit),0.16,0.2866
+readmit_30d,NHFS (refit),0.18,0.3125
+readmit_30d,NHFS (refit),0.2,0.3384
+readmit_30d,NHFS (refit),0.22,0.3627
+readmit_30d,NHFS (refit),0.24,0.3838
+readmit_30d,NHFS (refit),0.26,0.4049
+readmit_30d,NHFS (refit),0.28,0.426
+readmit_30d,NHFS (refit),0.3,0.4471
+readmit_30d,NHFS (refit),0.32,0.4682
+readmit_30d,NHFS (refit),0.34,0.4893
+readmit_30d,NHFS (refit),0.36,0.5104
+readmit_30d,NHFS (refit),0.38,0.5314
+readmit_30d,NHFS (refit),0.4,0.5525
+readmit_30d,NHFS (refit),0.42,0.5736
+readmit_30d,NHFS (refit),0.44,0.5947
+readmit_30d,NHFS (refit),0.46,0.6121
+readmit_30d,NHFS (refit),0.48,0.6281
+readmit_30d,NHFS (refit),0.5,0.6442
+readmit_30d,NHFS (refit),0.52,0.6603
+readmit_30d,NHFS (refit),0.54,0.6764
+readmit_30d,NHFS (refit),0.56,0.6925
+readmit_30d,NHFS (refit),0.58,0.7085
+readmit_30d,NHFS (refit),0.6,0.7246
+readmit_30d,NHFS (refit),0.62,0.7407
+readmit_30d,NHFS (refit),0.64,0.7568
+readmit_30d,NHFS (refit),0.66,0.7729
+readmit_30d,NHFS (refit),0.68,0.789
+readmit_30d,NHFS (refit),0.7,0.803
+readmit_30d,NHFS (refit),0.72,0.8128
+readmit_30d,NHFS (refit),0.74,0.8225
+readmit_30d,NHFS (refit),0.76,0.8322
+readmit_30d,NHFS (refit),0.78,0.842
+readmit_30d,NHFS (refit),0.8,0.8517
+readmit_30d,NHFS (refit),0.82,0.8614
+readmit_30d,NHFS (refit),0.84,0.8711
+readmit_30d,NHFS (refit),0.86,0.8809
+readmit_30d,NHFS (refit),0.88,0.8966
+readmit_30d,NHFS (refit),0.9,0.9367
+readmit_30d,NHFS (refit),0.92,0.9574
+readmit_30d,NHFS (refit),0.94,0.9781
+readmit_30d,NHFS (refit),0.96,0.9989
+readmit_30d,NHFS (refit),0.98,1.0
+readmit_30d,NHFS (refit),1.0,1.0
