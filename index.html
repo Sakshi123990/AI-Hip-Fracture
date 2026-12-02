@@ -255,6 +255,7 @@
       <button type="button" data-go="clin-groups">Risk groups</button>
       <button type="button" data-go="clin-icons">100 patients like this</button>
       <button type="button" data-go="clin-workload">Team capacity</button>
+      <button type="button" data-go="clin-replay">Replay 2017–22</button>
       <button type="button" data-go="clin-facts">Model facts</button>
       <button type="button" data-go="clin-care">Use with extra care</button>
     </nav>
@@ -331,6 +332,24 @@
         <tbody data-draw="work"></tbody>
       </table></div>
       <p class="muted" style="margin-top:6px">A day-1 flag leaves about a week to arrange a rehab or nursing bed; patients who are not long stays leave a median of 2 days after day 1.</p>
+    </div>
+
+    <div class="hfx-card" id="clin-replay">
+      <h2>Replay: what a ward team would have seen in 2017–2022</h2>
+      <p class="muted">The frozen models were run every morning on 676 later patients (2,395 patient-mornings), as if the board had been in use. No model was changed.</p>
+      <div class="hfx-tablewrap"><table>
+        <thead><tr><th>Measure</th><th class="n">The board</th><th>Comparison</th></tr></thead>
+        <tbody>
+          <tr><td>Long stays caught when 284 patients are flagged</td><td class="n">75%</td><td>NHFS 54% · age 44% · random 43%</td></tr>
+          <tr><td>Flagged “high” who truly stayed long (64 patients)</td><td class="n">80%</td><td>NHFS 36% · age 23%</td></tr>
+          <tr><td>Days left to plan after a day-1 long-stay flag (median)</td><td class="n">7.6</td><td>—</td></tr>
+          <tr><td>“Likely to leave ≤48 h” mornings that ended in discharge</td><td class="n">66%</td><td>Calendar + days since surgery: 36%</td></tr>
+          <tr><td>Discharges with “Possible” or “Likely” in the 48 h before</td><td class="n">97%</td><td>—</td></tr>
+          <tr><td>Discharges in 48 h on a 24-bed ward, expected vs actual*</td><td class="n">11.4 vs 10.5</td><td>Inside the likely range on 89% of mornings</td></tr>
+          <tr><td>Action prompts per patient over the stay</td><td class="n">about 2</td><td>—</td></tr>
+        </tbody>
+      </table></div>
+      <p class="muted" style="margin-top:6px">Three of six rules set before the replay were met. Not met: prompts per 10 patient-mornings (5.8, target ≤ 3: moderate groups cover about half of patients, so their steps are marked “consider”); 48 h group changes between mornings (32%, target ≤ 30%; true back-and-forth flips 9%); and the ward range when each patient contributes one morning (62%). *The ward line samples mornings as a real ward fills, a check added after the planned analysis.</p>
     </div>
 
     <div class="hfx-card hfx-off" id="clin-notboard">
@@ -822,7 +841,7 @@
       const li = document.createElement('li'); const id = 'chk-' + Math.random().toString(36).slice(2, 8);
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = id; cb.checked = !!hfxState.ticks[p + '|' + t];
       cb.addEventListener('change', () => { hfxState.ticks[p + '|' + t] = cb.checked; li.classList.toggle('done', cb.checked); upd(); });
-      const lb = document.createElement('label'); lb.htmlFor = id; lb.textContent = t;
+      const lb = document.createElement('label'); lb.htmlFor = id; lb.textContent = (band === 'Moderate' || band === 'Possible' ? 'Consider: ' : '') + t;
       const tag = document.createElement('span'); tag.className = 'tag ' + (band === 'High' ? 'bad' : k === 'dc48' ? 'dc' : 'warn');
       tag.textContent = sig.replace('Likely to leave within 48 hours', 'Leave ≤48 h').replace('Stay longer than 7 days', 'Long stay').replace('Death within ', 'Death, ');
       li.classList.toggle('done', cb.checked); li.append(cb, lb, tag); ul.appendChild(li); });
@@ -932,7 +951,7 @@
       const ex = (o) => beds.reduce((a, b) => a + +b.by[o].risk, 0) / 100, lk = (o) => beds.filter((b) => b.by[o].band === 'Likely').length;
       const dc = document.createElement('div'); dc.className = 'hfx-dcsum'; dc.setAttribute('role', 'status');
       dc.append(Object.assign(document.createElement('b'), { textContent: `Expected discharges in the next 48 hours: about ${Math.round(ex(5))}` }),
-        Object.assign(document.createElement('span'), { className: 'muted', textContent: ` — the sum of each bed's chance; ${lk(5)} beds are in the likely group. Tomorrow morning: about ${Math.round(ex(6))}, ${lk(6)} likely. On 2017–22 patients the real number was about 0.9 times the expected number.` }));
+        Object.assign(document.createElement('span'), { className: 'muted', textContent: ` — the sum of each bed's chance; ${lk(5)} beds are in the likely group. Tomorrow morning: about ${Math.round(ex(6))}, ${lk(6)} likely. Replayed on 2017–22 patients after surgery, the real number was about 0.9 times the expected. The 48 h signal can change from day to day: use it together with the team’s view.` }));
       el.appendChild(dc);
     }
     const wrap = document.createElement('div'); wrap.className = 'hfx-tablewrap';
