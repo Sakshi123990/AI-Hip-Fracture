@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this dashboard or its results, please cite it as below, and cite MIMIC-IV."
+title: "Day-1 care planning after hip fracture surgery: research dashboard"
+type: software
+# Fill in the author list (names in paper order) before publishing.
+authors:
+  - family-names: "LAST NAME"
+    given-names: "FIRST NAME"
+    affiliation: "University of Illinois Chicago"
+repository-code: "https://github.com/Sakshi123990/AI-Hip-Fracture"
+url: "https://sakshi123990.github.io/AI-Hip-Fracture/"
+license: MIT
+date-released: "2026-12-02"
+references:
+  - type: article
+    title: "MIMIC-IV, a freely accessible electronic health record dataset"
+    authors:
+      - family-names: "Johnson"
+        given-names: "Alistair E. W."
+    journal: "Scientific Data"
+    year: 2023
+    volume: 10
+    start: 1
