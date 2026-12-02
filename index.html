@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day-1 care planning after hip fracture surgery · research dashboard</title>
+<meta name="description" content="Research dashboard: day-1 planning signals after hip fracture surgery (long stay, 30-day and 1-year death, likely discharge within 48 hours), built on MIMIC-IV and tested on later patients. Aggregate results and invented example patients only.">
+<style>
+  :root {
+    --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-anthropic-serif: Georgia, "Times New Roman", serif;
+    --color-bg: #f7f6f3; --color-panel: #ffffff; --color-fg: #1f1e1c; --color-fg-muted: #66645f; --color-border-line: #e2dfd8;
+    --color-ok: #15803d; --color-warn: #b45309; --color-bad: #b91c1c;
+    --cds-text-secondary: #66645f; --cds-surface-popover: #ffffff; --cds-border: #d6d3cc; --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12);
+    --cds-chart-axis: #b8b4ab; --cds-chart-grid: #ebe8e2; --cds-chart-muted: #9a968d; --cds-chart-reference: #8f8b82;
+    --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 18px; --cds-gap-xl: 26px;
+    --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-radius: 10px;
+    --cds-font-size-caption: 13px; --cds-font-size-body: 15px; --cds-font-size-heading: 19px; --cds-font-size-title: 30px;
+    --cds-font-weight-medium: 600;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: #1b1a18; --color-panel: #24231f; --color-fg: #eeece7; --color-fg-muted: #a6a39b; --color-border-line: #3a3833;
+      --color-ok: #4ade80; --color-warn: #f59e0b; --color-bad: #f87171;
+      --cds-text-secondary: #a6a39b; --cds-surface-popover: #2c2b27; --cds-border: #45433d;
+      --cds-chart-axis: #66635c; --cds-chart-grid: #33312c; --cds-chart-muted: #8b877e; --cds-chart-reference: #8b877e;
+    }
+    .hfx-pill.dc1 { color: #93b4ff !important; box-shadow: inset 0 0 0 1.5px #93b4ff !important; }
+    .hfx-check .tag.dc { color: #93b4ff !important; }
+  }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+  #dash-root { max-width: 1180px; margin: 0 auto; padding: 18px 20px 40px; }
+  .dash-select { font: inherit; font-size: var(--cds-font-size-caption); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); }
+  input[type=number] { font: inherit; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); }
+  .site-banner { max-width: 1180px; margin: 0 auto; padding: 10px 20px 0; font-size: 13px; color: var(--color-fg-muted); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .site-banner b { color: var(--color-fg); }
+  .site-foot { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; font-size: 13px; color: var(--color-fg-muted); line-height: 1.6; }
+  .site-foot h2 { font-size: 15px; color: var(--color-fg); margin: 0 0 6px; }
+  .site-foot a { color: inherit; }
+  @media (max-width: 600px) { #dash-root { padding: 12px 12px 32px; } :root { --cds-font-size-title: 24px; } }
+</style>
+<script src="d3.v7.min.js"></script>
+<script>
+  // Minimal stand-in for the dashboard runtime: loads the aggregate CSV files in data/,
+  // computes derived tables, and (re)draws every element marked data-draw.
+  (function () {
+    const FILES = ['headline', 'thresholds', 'comparators', 'roc', 'calibration', 'dca', 'subgroups', 'timecourse', 'rolling',
+      'workload', 'robustness', 'flow', 'drivers', 'compare', 'external', 'optimism', 'papers', 'ward'];
+    const raw = {}, calcs = {}, cache = {}, draws = {};
+    let state = 'loading';
+    const dash = {
+      colors: ['#2563eb', '#c2410c', '#0f766e', '#7c3aed'],
+      data(id) {
+        if (state === 'error') return { status: 'error' };
+        if (state !== 'ok') return { status: 'loading' };
+        if (raw[id]) return { status: 'ok', data: raw[id] };
+        if (calcs[id]) {
+          if (!cache[id]) {
+            const ins = calcs[id].inputs.map((k) => dash.data(k));
+            if (ins.some((d) => d.status !== 'ok')) return { status: 'error' };
+            cache[id] = calcs[id].fn(...ins.map((d) => d.data));
+          }
+          return { status: 'ok', data: cache[id] };
+        }
+        return { status: 'error' };
+      },
+      calc(id, spec) { calcs[id] = spec; delete cache[id]; },
+      draw(name, fn) {
+        if (fn) draws[name] = fn;
+        const f = draws[name]; if (!f) return;
+        document.querySelectorAll(`[data-draw="${name}"]`).forEach((el) => {
+          try { f(el); } catch (e) { console.error('draw', name, e); }
+        });
+      },
+      setLink(tab) { try { history.replaceState(null, '', tab === 'tech' ? '#tech' : location.pathname); } catch (e) {} requestAnimationFrame(() => drawAll()); },
+    };
+    window.dash = dash;
+    var drawAll;
+    drawAll = () => Object.keys(draws).forEach((n) => dash.draw(n));
+    window.addEventListener('DOMContentLoaded', () => {
+      Promise.all(FILES.map((f) => fetch(`${f}.csv`).then((r) => { if (!r.ok) throw new Error(f); return r.text(); })
+        .then((t) => { raw[f] = d3.csvParse(t); })))
+        .then(() => { state = 'ok'; drawAll(); })
+        .catch((e) => { console.error(e); state = 'error'; drawAll(); });
+      let w = window.innerWidth, tm;
+      window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { if (Math.abs(window.innerWidth - w) > 40) { w = window.innerWidth; drawAll(); } }, 200); });
+    });
+  })();
+</script>
+</head>
+<body>
+<div class="site-banner" role="note"><span><b>Research dashboard.</b> Not for clinical use.</span><span>Aggregate results only: no patient-level data and no models are published here.</span><span>Example and ward patients are invented.</span></div>
+<noscript><p style="padding:20px">This dashboard needs JavaScript to draw its charts.</p></noscript>
+<div id="dash-root">
+<style>
+  .hfx { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+  .hfx h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .hfx h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+  .hfx h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+  .hfx p { margin: 0; line-height: 1.5; }
+  .hfx .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .hfx .lead { font-size: var(--cds-font-size-body); max-width: 70ch; }
+  .hfx .num { font-variant-numeric: tabular-nums; }
+  .hfx-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); }
+  .hfx-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .hfx-tile .big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2.1rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .hfx-tile .row { display: flex; justify-content: space-between; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 4px; }
+  .hfx-tile .row b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .hfx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); }
+  .hfx-chart { position: relative; min-height: 260px; }
+  .hfx-chart svg { display: block; overflow: visible; }
+  .hfx-chart text { font-size: 11px; fill: var(--cds-text-secondary); }
+  .hfx-chart .lbl { fill: var(--color-fg); }
+  .hfx-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border);
+    box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption);
+    color: var(--color-fg); white-space: nowrap; z-index: 5; }
+  .hfx-tip div + div { color: var(--cds-text-secondary); }
+  .hfx-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; }
+  .hfx-tablewrap { overflow-x: auto; }
+  .hfx table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+  .hfx th, .hfx td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); }
+  .hfx td.n, .hfx th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .hfx th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+  .hfx .slider { width: 100%; max-width: 360px; }
+  .hfx .readout { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); margin: 6px 0; }
+  .hfx .readout b { font-variant-numeric: tabular-nums; }
+  .hfx .legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: 4px; }
+  .hfx .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+  .hfx details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .hfx details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; line-height: 1.6; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .hfx-tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); }
+  .hfx-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; font: inherit; color: var(--color-fg-muted); cursor: pointer; }
+  .hfx-tabs button.on { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .hfx-panel { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+  .hfx-note { border-left: 3px solid var(--color-warn); padding: var(--cds-pad-sm) var(--cds-pad-md); background: var(--color-panel); font-size: var(--cds-font-size-caption); border-radius: 0 var(--cds-radius) var(--cds-radius) 0; }
+  .hfx-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-sm); }
+  .hfx-step { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .hfx-step b { display: block; color: var(--color-fg); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+  .hfx-step.key { border-color: var(--color-fg); }
+  .hfx-outcome h2 { margin-bottom: 2px; }
+  .hfx-risk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); }
+  .hfx-callout { margin: 4px 0 var(--cds-gap-md) !important; font-size: var(--cds-font-size-body); }
+  .hfx-callout b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 1.7rem; color: var(--color-bad); font-variant-numeric: tabular-nums; }
+  .hfx-ladder { position: relative; min-height: 150px; }
+  .hfx-ladder svg { display: block; overflow: visible; }
+  .hfx-ladder text { font-size: 12px; fill: var(--color-fg); }
+  .hfx-ladder text.sub { font-size: 11px; fill: var(--cds-text-secondary); }
+  .hfx-mixlab { margin-top: var(--cds-gap-md); margin-bottom: 4px; }
+  .hfx-mix { display: flex; height: 26px; border-radius: var(--cds-radius); overflow: hidden; }
+  .hfx-mix span { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: var(--cds-font-weight-medium); color: var(--color-bg); white-space: nowrap; overflow: hidden; min-width: 0; }
+  .hfx-care ul { margin: 0; padding-left: 1.2em; line-height: 1.7; }
+  .hfx-off { opacity: .75; }
+  .hfx-drv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cds-gap-lg); margin-top: var(--cds-gap-md); }
+  .hfx-drv { list-style: none; margin: 0; padding: 0; }
+  .hfx-drv li { display: grid; grid-template-columns: 18px 1fr; gap: 2px 6px; margin: 0 0 10px; font-size: var(--cds-font-size-caption); }
+  .hfx-drv .ar { font-weight: 700; } .hfx-drv .ar.up { color: var(--color-bad); } .hfx-drv .ar.dn { color: var(--color-ok); }
+  .hfx-drv .bar { grid-column: 2; height: 6px; border-radius: 3px; background: var(--color-border-line); }
+  .hfx-drv .bar span { display: block; height: 100%; border-radius: 3px; }
+  .hfx-drv .kind { grid-column: 2; color: var(--color-fg-muted); font-size: 11px; }
+  .hfx-plain { margin: 6px 0 var(--cds-gap-sm) !important; padding: 6px 10px; border-left: 3px solid var(--hfx-accent); background: var(--color-bg); font-size: var(--cds-font-size-caption); border-radius: 0 var(--cds-radius) var(--cds-radius) 0; }
+  .hfx-plain b { font-weight: var(--cds-font-weight-medium); }
+  .hfx-refs { margin: var(--cds-gap-sm) 0 0; padding-left: 1.6em; font-size: var(--cds-font-size-caption); line-height: 1.55; }
+  .hfx-refs li { margin-bottom: 6px; }
+  .hfx a { color: var(--hfx-accent); }
+  .hfx-score { display: grid; grid-template-columns: minmax(150px, 1.2fr) repeat(4, minmax(120px, 1fr)); gap: 1px; background: var(--color-border-line); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; margin-top: var(--cds-gap-md); }
+  .hfx-score > div { background: var(--color-panel); padding: 10px 12px; font-size: var(--cds-font-size-caption); }
+  .hfx-score .hd { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); background: var(--color-bg); }
+  .hfx-score .oc { font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-body); }
+  .hfx-score .big { font-family: var(--font-anthropic-serif); font-size: 1.35rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .hfx-score .sub { color: var(--color-fg-muted); margin-top: 2px; }
+  .hfx-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: var(--cds-font-weight-medium); color: var(--color-bg); margin-top: 4px; }
+  .hfx-pill.ok { background: var(--color-ok); } .hfx-pill.warn { background: var(--color-warn); } .hfx-pill.bad { background: var(--color-bad); }
+  @media (max-width: 720px) { .hfx-score { grid-template-columns: 1fr 1fr; } .hfx-score .hd:not(:first-child) { display: none; } }
+  .hfx-demo-pick { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+  .hfx-demo-pick button { font: inherit; font-size: var(--cds-font-size-caption); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
+  .hfx-demo-pick button.on { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+  .hfx-demo-story { font-size: var(--cds-font-size-body); margin: 0 0 8px !important; }
+  .hfx-demo-row { display: grid; grid-template-columns: minmax(150px, 1fr) 120px minmax(220px, 2.2fr); gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); }
+  .hfx-demo-row.day2 { background: var(--color-bg); padding-left: 8px; border-left: 3px solid var(--hfx-accent); }
+  .hfx-demo-row .sig { font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-body); }
+  .hfx-demo-row .risk { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+  .hfx-demo-row .risk .big { font-family: var(--font-anthropic-serif); font-size: 1.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .hfx-demo-row .act .do { font-weight: var(--cds-font-weight-medium); }
+  .hfx-demo-row .act .why { color: var(--color-fg-muted); margin-top: 2px; }
+  .hfx-demo-row .risk .rng { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .hfx-demo-row .act .caution { color: var(--color-warn); margin-top: 2px; }
+  .hfx-demo-row .act .cmp { color: var(--color-fg-muted); margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--color-border-line); }
+  .hfx-demo-row .act .chg { margin-top: 4px; padding: 4px 8px; background: var(--color-panel); border-radius: 6px; border: 1px solid var(--color-border-line); }
+  .hfx-demo-row .act .note { color: var(--color-warn); margin-top: 2px; font-weight: var(--cds-font-weight-medium); }
+  .hfx-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-md) var(--cds-gap-lg); margin-top: var(--cds-gap-sm); }
+  .hfx-facts p { font-size: var(--cds-font-size-caption); } .hfx-facts .wide { grid-column: 1 / -1; border-left: 3px solid var(--color-warn); padding-left: 10px; }
+  .hfx-rbar { margin-top: 8px; max-width: 220px; }
+  .hfx-rbar .trk { position: relative; height: 10px; border-radius: 5px; overflow: visible; background: var(--color-border-line); }
+  .hfx-rbar .z { position: absolute; top: 0; height: 100%; opacity: .28; } .hfx-rbar .z.low { background: var(--color-ok); border-radius: 5px 0 0 5px; }
+  .hfx-rbar .z.mod { background: var(--color-warn); } .hfx-rbar .z.high { background: var(--color-bad); border-radius: 0 5px 5px 0; }
+  .hfx-rbar .rng { position: absolute; top: -2px; height: 14px; border-radius: 7px; background: var(--color-fg); opacity: .22; }
+  .hfx-rbar .mk { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--color-fg); }
+  .hfx-rbar .mk.high { background: var(--color-bad); } .hfx-rbar .mk.moderate { background: var(--color-warn); } .hfx-rbar .mk.low { background: var(--color-ok); }
+  .hfx-rbar .ax { position: relative; height: 14px; font-size: 10px; font-weight: 400; color: var(--color-fg-muted); }
+  .hfx-rbar .ax span { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; } .hfx-rbar .ax span[data-v='0'] { transform: none; } .hfx-rbar .ax span[data-v='100'] { transform: translateX(-100%); }
+  .hfx-check { margin-top: 14px; border: 1px solid var(--color-border-line); border-radius: 8px; padding: 10px 14px; background: var(--color-bg); }
+  .hfx-check .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: var(--cds-font-size-body); }
+  .hfx-check .prog { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .hfx-check ul { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 16px; }
+  .hfx-check li { display: flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); padding: 3px 0; }
+  .hfx-check li input { width: 16px; height: 16px; accent-color: var(--hfx-accent); flex: none; }
+  .hfx-check li label { cursor: pointer; } .hfx-check li.done label { text-decoration: line-through; color: var(--color-fg-muted); }
+  .hfx-check .tag { margin-left: auto; font-size: 10px; padding: 0 6px; border-radius: 999px; color: var(--color-bg); white-space: nowrap; }
+  .hfx-check .tag.bad { background: var(--color-bad); } .hfx-check .tag.warn { background: var(--color-warn); }
+  .hfx-nav { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; background: var(--color-bg); }
+  .hfx-nav button { font: inherit; font-size: var(--cds-font-size-caption); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+  .hfx-nav button:hover { border-color: var(--color-fg); }
+  .hfx-icorow { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; margin-top: 6px; }
+  .hfx-icorow svg { max-width: 100%; height: auto; }
+  .hfx-icotxt { flex: 1 1 220px; } .hfx-icotxt .big { font-family: var(--font-anthropic-serif); font-size: 2.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .hfx-icotxt p { margin: 4px 0 !important; }
+  .hfx-ward td, .hfx-ward th { vertical-align: top; }
+  .hfx-ward .story { font-size: 11px; max-width: 46ch; margin-top: 2px; }
+  .hfx-ward .hfx-pill { margin-top: 0; min-width: 38px; text-align: center; }
+  .hfx-ward .flags { font-size: 11px; color: var(--color-warn); max-width: 22ch; }
+  .hfx-ward tr.plan td { background: color-mix(in srgb, var(--color-bad) 7%, transparent); }
+  .hfx-ward tr.open td { background: var(--color-bg); }
+  .hfx-ward .plantag { font-size: 10px; padding: 0 6px; }
+  .hfx-ward tr.capline td { border-bottom: 2px dashed var(--color-bad); color: var(--color-bad); font-size: 11px; font-weight: var(--cds-font-weight-medium); padding: 4px 8px; }
+  .hfx-ward tr.detail td { background: var(--color-bg); padding: 10px 14px 14px; }
+  .hfx-open { font: inherit; font-size: var(--cds-font-size-caption); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+  .hfx-wardsum { margin: 6px 0 !important; }
+  .hfx-pill.dc0 { background: transparent; color: var(--color-fg-muted); box-shadow: inset 0 0 0 1px var(--color-border-line); }
+  .hfx-pill.dc1 { background: transparent; color: #1d4ed8; box-shadow: inset 0 0 0 1.5px #1d4ed8; }
+  .hfx-pill.dc2 { background: #1d4ed8; color: #fff; }
+  .hfx-dcsum { margin: 4px 0 8px; padding: 6px 10px; border-left: 3px solid #1d4ed8; background: color-mix(in srgb, #1d4ed8 6%, transparent); font-size: var(--cds-font-size-caption); border-radius: 0 var(--cds-radius) var(--cds-radius) 0; }
+  .hfx-check .tag.dc { background: color-mix(in srgb, #1d4ed8 14%, transparent); color: #1d4ed8; }
+  .hfx-capro { font-size: var(--cds-font-size-body); margin: 8px 0 4px; } .hfx-capro p { margin: 2px 0 !important; }
+  .hfx-demo-row.narrow { grid-template-columns: 1fr 90px; } .hfx-demo-row.narrow .act { grid-column: 1 / -1; }
+</style>
+
+<div class="hfx" data-read lang="en">
+  <header id="top">
+    <h1>Day-1 care planning after hip fracture surgery</h1>
+    <p class="muted">On the morning after post-op day 1: what to start planning for each patient, checked again after day 2 · research model built on MIMIC-IV (Boston, 2008–2016), tested on 676 later patients, checked at UC Irvine and rebuilt in All of Us</p>
+  </header>
+
+  <nav class="hfx-tabs" id="tabs" aria-label="View">
+    <button type="button" data-tab="clin" class="on" aria-selected="true">Day-1 planning board</button>
+    <button type="button" data-tab="tech" aria-selected="false">Can we trust it?</button>
+  </nav>
+
+  <section id="clin" class="hfx-panel" data-panel>
+    <p class="hfx-note" id="clin-warning"><b>Research model, not for clinical decisions.</b> It was built and tested on past records from one Boston hospital (the long-stay model was also checked at UC Irvine) and has not been used in live care. Use it to support, never replace, clinical judgement.</p>
+
+    <nav class="hfx-nav" id="hfx-nav" aria-label="Jump to a part of the planning board">
+      <button type="button" data-go="clin-ward">This morning's ward</button>
+      <button type="button" data-go="clin-groups">Risk groups</button>
+      <button type="button" data-go="clin-icons">100 patients like this</button>
+      <button type="button" data-go="clin-workload">Team capacity</button>
+      <button type="button" data-go="clin-facts">Model facts</button>
+      <button type="button" data-go="clin-care">Use with extra care</button>
+    </nav>
+
+    <div id="clin-when">
+      <h2>When the risk is available</h2>
+      <div class="hfx-steps">
+        <div class="hfx-step"><b>Admission</b>Hip fracture confirmed</div>
+        <div class="hfx-step"><b>Surgery</b>Repair or replacement</div>
+        <div class="hfx-step key"><b>Morning after post-op day 1</b>Planning board: long stay and risk of dying</div>
+        <div class="hfx-step"><b>After post-op day 2</b>Long-stay risk updated</div>
+        <div class="hfx-step"><b>About a week</b>Typical time left to arrange a bed for a flagged long stay</div>
+      </div>
+    </div>
+
+    <p class="lead" id="clin-how">Two planning signals per patient. <b>Will the stay be long?</b> Start rehab-bed search, social work and a family meeting early. <b>Is the risk of dying high?</b> Arrange a geriatric review and a goals-of-care conversation. Each patient is placed in a <b>low</b>, <b>moderate</b> or <b>high</b> group; the bars show what actually happened in each group among 676 later patients the model had never seen (dashed line = all patients). Moderate means above the median risk and high means the top tenth; because the risks on the cards are re-anchored to 2020–2022, their group cut-offs are moved by the same amount (for example, long stay: moderate from 24%, high from 59%).</p>
+
+    <div class="hfx-card" id="clin-ward">
+      <h2>This morning's ward</h2>
+      <p class="muted">Every patient on the ward, ranked by risk. Set how many patients the team can start placement planning for today; the board marks them and draws the capacity line. Open a bed to see its card and planning checklist. The blue <b>Leave ≤48 h</b> column shows each patient's chance of going home or to rehab within the next 48 hours (tested once on 2017–2022 patients: right 77 times in 100, clearly better than day of stay and days since surgery alone); add up the beds to see tomorrow's likely free beds. <b>Invented patients for demonstration</b>: made up from clinical rules (not from real records) and scored by the real models.</p>
+      <div data-draw="ward" data-source="ward"></div>
+    </div>
+
+    <div class="hfx-risk-grid" id="clin-groups">
+    <div class="hfx-card hfx-outcome" id="clin-prolonged_los">
+      <h2>Plan for a long stay (more than 7 days)</h2>
+      <p class="muted" style="margin-top:-2px">Action if high: start placement and family planning now · updated after post-op day 2</p>
+      <p class="hfx-callout">High-risk patients stayed over a week <b data-draw="ratio" data-o="prolonged_los" data-source="overall" data-field="high_ratio" data-where="outcome=prolonged_los">—</b> times as often as the average patient.</p>
+      <div class="hfx-ladder" data-draw="ladder" data-o="prolonged_los" data-v="stayed longer than 7 days" data-source="bands overall"></div>
+      <div class="muted hfx-mixlab">Where patients fall</div>
+      <div class="hfx-mix" data-draw="mix" data-o="prolonged_los" data-source="bands"></div>
+    </div>
+
+    <div class="hfx-card hfx-outcome" id="clin-mort_30d">
+      <h2>Death within 30 days</h2>
+      <p class="muted" style="margin-top:-2px">Action if high: geriatric review and a goals-of-care conversation · low group: no deaths among later patients</p>
+      <p class="hfx-callout">High-risk patients died <b data-draw="ratio" data-o="mort_30d" data-source="overall" data-field="high_ratio" data-where="outcome=mort_30d">—</b> times as often as the average patient.</p>
+      <div class="hfx-ladder" data-draw="ladder" data-o="mort_30d" data-v="died" data-source="bands overall"></div>
+      <div class="muted hfx-mixlab">Where patients fall</div>
+      <div class="hfx-mix" data-draw="mix" data-o="mort_30d" data-source="bands"></div>
+    </div>
+
+    <div class="hfx-card hfx-outcome" id="clin-mort_1y">
+      <h2>Death within 1 year</h2>
+      <p class="muted" style="margin-top:-2px">Action if high: discuss goals of care and plan follow-up after discharge</p>
+      <p class="hfx-callout">High-risk patients died <b data-draw="ratio" data-o="mort_1y" data-source="overall" data-field="high_ratio" data-where="outcome=mort_1y">—</b> times as often as the average patient.</p>
+      <div class="hfx-ladder" data-draw="ladder" data-o="mort_1y" data-v="died" data-source="bands overall"></div>
+      <div class="muted hfx-mixlab">Where patients fall</div>
+      <div class="hfx-mix" data-draw="mix" data-o="mort_1y" data-source="bands"></div>
+    </div>
+
+    </div>
+
+    <div class="hfx-card" id="clin-icons">
+      <h2>Out of 100 patients like this</h2>
+      <p class="muted">Pick an outcome and a risk group: each figure is one patient, coloured if they had the outcome. Counts out of 100 are easier to read than percentages.</p>
+      <div data-draw="icons" data-source="bands overall headline"></div>
+    </div>
+
+    <div class="hfx-card" id="clin-compare">
+      <h2>Better than the scores in use today</h2>
+      <p class="muted">Take 100 pairs of patients, one who had the outcome and one who did not. How often did each tool rate the right patient as higher risk? 50 would be a coin toss.</p>
+      <div class="legend"><span><i style="background:var(--hfx-accent)"></i>This model</span><span><i style="background:var(--cds-chart-muted)"></i>NHFS score</span><span><i style="background:var(--cds-chart-muted);opacity:.5"></i>Age alone</span></div>
+      <div class="hfx-chart" data-draw="ranking" data-source="ranking" style="min-height:200px"></div>
+    </div>
+
+    <div class="hfx-card" id="clin-workload">
+      <h2>How many patients can the planning team take on?</h2>
+      <p class="muted">Set how many of every 100 hip fracture patients the team can start placement planning for on the morning after post-op day 1. The board picks the highest long-stay risks first. Results are read off the 654 later patients the model never saw.</p>
+      <div data-draw="cap" data-source="capacity"></div>
+      <h3 style="margin-top:var(--cds-gap-lg)">The same at three fixed cut-offs</h3>
+      <div class="hfx-tablewrap"><table data-source="workload" data-row-key="threshold">
+        <thead><tr><th data-field="threshold">Flag if risk is at least</th><th class="n" data-field="flagged_per_100">Patients flagged per 100</th><th class="n" data-field="long_caught">Long stays caught</th><th class="n" data-field="flagged_truly_long">Flagged who truly stay long</th><th class="n" data-field="days_left">Days left in hospital after day 1 (flagged long stays, median)</th></tr></thead>
+        <tbody data-draw="work"></tbody>
+      </table></div>
+      <p class="muted" style="margin-top:6px">A day-1 flag leaves about a week to arrange a rehab or nursing bed; patients who are not long stays leave a median of 2 days after day 1.</p>
+    </div>
+
+    <div class="hfx-card hfx-off" id="clin-notboard">
+      <h2>Not on the board, and why</h2>
+      <ul style="margin:0;padding-left:1.2em;line-height:1.7">
+        <li><b>Discharge destination:</b> about 9 in 10 patients go to a rehab or nursing facility. A model predicting home versus facility, or rehab versus nursing, was not clearly better than age and existing illnesses, so the board does not offer one.</li>
+        <li><b>Readmission within 30 days:</b> no better than age and existing illnesses, and this hospital cannot see readmissions elsewhere.</li>
+      </ul>
+    </div>
+
+    <div class="hfx-card" id="clin-drivers">
+      <h2>What drives each risk</h2>
+      <p class="muted">The factors that move the model's estimates most, across all patients. Bars show relative strength. These are links, not causes: an item marked “reflects care so far” is a sign of how sick the patient seemed, not something to stop.</p>
+      <div class="hfx-drv-grid">
+        <div><h3>Stay longer than 7 days</h3><ul class="hfx-drv" data-draw="drivers" data-o="prolonged_los" data-source="drivers"></ul></div>
+        <div><h3>Death within 30 days</h3><ul class="hfx-drv" data-draw="drivers" data-o="mort_30d" data-source="drivers"></ul></div>
+        <div><h3>Death within 1 year</h3><ul class="hfx-drv" data-draw="drivers" data-o="mort_1y" data-source="drivers"></ul></div>
+      </div>
+    </div>
+
+    <div class="hfx-card" id="clin-facts">
+      <h2>Model facts</h2>
+      <p class="muted">One-page summary of what the board is for, in the style of a “Model Facts” label (Sendak et al., npj Digit Med 2020).</p>
+      <div class="hfx-facts">
+        <div><h3>For whom</h3><p>Adults aged 50 or over admitted with a hip fracture who had surgery and are still in hospital on the morning after post-op day 1.</p></div>
+        <div><h3>When</h3><p>Once, on the morning after post-op day 1. The long-stay risk is updated once more after post-op day 2.</p></div>
+        <div><h3>What it gives</h3><p>Risk of a stay over 7 days, of death within 30 days and of death within 1 year; a low, moderate or high group with a suggested planning step; a likely range; cautions; the NHFS score for comparison.</p></div>
+        <div><h3>What it uses</h3><p>Routine record data available by then: age, sex, insurance, where the patient came from, earlier illnesses, admission and post-op blood tests, surgery type and timing, ICU stay, orders, consults and IV medicines. No free text.</p></div>
+        <div><h3>How it was checked</h3><p>Built on 2008–2016 patients at one Boston hospital (MIMIC-IV), tested once on 676 later patients (2017–2022). Right 82 (30-day death), 80–81 (1-year death, full and compact model) and 77 (long stay) times in 100. Long stay re-checked unchanged at UC Irvine: 69 in 100, predicted rate on target. Predicted numbers re-anchored on 2020–2022 patients.</p></div>
+        <div><h3>Not for</h3><p>Deciding whether to operate; withholding or limiting treatment; predicting discharge destination or readmission (both tested and not reliable); patients outside the group above.</p></div>
+        <div class="wide"><h3>Warnings</h3><p>Research model, not used in live care. One main hospital, mostly White patients. Read the cautions on each card and the list below. Planning steps are suggestions, not tested by the model.</p></div>
+      </div>
+    </div>
+
+    <div class="hfx-card hfx-care" id="clin-care">
+      <h2>Use with extra care</h2>
+      <ul>
+        <li><b>Men:</b> 30-day death risk tends to be overstated and is less precise than for women.</li>
+        <li><b>Patients aged 85 and over:</b> deaths within a year were more common than predicted. Above age 89 the 1-year risk also ranks patients less well (right 75 vs 81 times in 100), so the card shows a caution.</li>
+        <li><b>Wide likely range</b> (more than 20 points): the 1-year and long-stay estimates rank these patients less well (70 vs 81 and 68 vs 74 times in 100), so the card shows a caution; treat the number as approximate.</li>
+        <li><b>Medicaid patients:</b> in later years, long stays were about twice as common as predicted (51% vs 26%, 35 patients), and these patients went to a facility less often, which points to waiting for placement rather than being sicker. Treat their long-stay estimate as a minimum and start placement planning early whatever the score.</li>
+        <li><b>Recent years:</b> long stays have become more common, so treat the stay estimate as a lower bound.</li>
+        <li><b>Missing admission blood tests:</b> too few patients (3%) had two or more missing to test whether this matters, so the card shows no caution for it; check the likely range instead.</li>
+        <li><b>Unusual lab or vital values</b> were tested and did <i>not</i> make estimates less reliable, so they carry no caution.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="tech" class="hfx-panel" data-panel hidden>
+  <p class="lead" id="trust-guide">Why the planning board can be trusted, in four steps: <b>1.</b> the results at a glance on later patients; <b>2.</b> how it compares with scores in use and published models, and whether it works at another hospital; <b>3.</b> why some published models report higher numbers; <b>4.</b> detailed checks (calibration, decision curves, subgroups, timing, drift, stress tests).</p>
+  <section id="glance" class="hfx-card">
+    <h2>Results at a glance</h2>
+    <p class="muted">Each model was built on 2008–2016 patients and checked once on 676 later patients (2017–2022) it had never seen. Four plain questions per outcome:</p>
+    <div class="hfx-score" data-draw="score" data-source="scorecard"></div>
+    <p class="muted" style="margin-top:8px">“Right X times in 100”: take one patient who had the outcome and one who did not; how often the model gives the first a higher risk (AUROC × 100; 50 = coin toss). “Predicted numbers”: actual ÷ predicted number of events (1.00 = exactly right).</p>
+  </section>
+
+  <p class="lead" id="takeaway">On patients the models never saw, 30-day mortality is ranked with an AUROC of
+    <b class="num" data-draw="t_m30" data-source="headline" data-field="auroc" data-where="outcome=mort_30d">—</b>,
+    <b class="num" data-draw="t_m30g" data-source="headline" data-field="gain_vs_nhfs" data-where="outcome=mort_30d">—</b> above the NHFS score;
+    1-year mortality reaches <b class="num" data-draw="t_m1y" data-source="headline" data-field="auroc" data-where="outcome=mort_1y">—</b>
+    and a stay over 7 days <b class="num" data-draw="t_los" data-source="headline" data-field="auroc" data-where="outcome=prolonged_los">—</b>.
+    30-day readmission (<b class="num" data-draw="t_rd" data-source="headline" data-field="auroc" data-where="outcome=readmit_30d">—</b>) is no better than age plus Charlson, and is reported as a negative result.</p>
+
+  <section id="headline">
+    <div class="hfx-tiles" data-draw="tiles" data-source="headline"></div>
+    <p class="hfx-plain"><b>What this shows:</b> the exact numbers behind the scorecard. The big number is AUROC (0.5 = coin toss, 1 = perfect) with its 95% range. Green gains mean the improvement over that score is clear even allowing for chance. “Observed ÷ expected” above 1 means more events happened than predicted; this drift is corrected in use by re-anchoring the model on recent patients.</p>
+  </section>
+
+  <section id="literature" class="hfx-card">
+    <h2>Our model compared with other models</h2>
+    <p class="muted">Death and long hospital stay: pick one below.</p>
+    <p class="hfx-plain"><b>What this shows:</b> each dot is one model’s accuracy (further right = better; 0.5 = coin toss), the line is its 95% range where reported. Groups run from fairest to least fair comparison. <b>Scores in use today</b> were run on our own patients, so that gap is a true head-to-head result. <b>Published models</b> come from other hospitals, countries and definitions, so read them as “where we sit in the field”. The bottom group shows how some papers reach very high numbers. The amber dot is the number as published; the hollow circle on the same line is what the <i>same paper</i> reported when the model was tested properly, and the text under each line says why the published number is higher. The shortcut test below shows how large such effects are on our own data. Numbers in brackets point to the References at the end of this tab.</p>
+    <div class="hfx-controls">
+      <label class="muted" for="hfx-cmpo">Compare</label>
+      <select id="hfx-cmpo" class="dash-select" aria-label="Outcome to compare">
+        <option value="death">Death (30-day and 1-year)</option>
+        <option value="stay">Long hospital stay</option>
+      </select>
+    </div>
+    <p class="muted" id="cmp-stay-note" hidden style="margin-top:6px">Long stay is defined differently across studies (&gt; 7, &gt; 12 or ≥ 14 days) and typical stay lengths differ between countries, so this comparison is looser than the one for death. We found no published hip fracture stay model that was tested on later or outside patients; ours is the only one in this chart.</p>
+    <div class="legend"><span><i style="background:var(--hfx-accent)"></i>This project</span><span><i style="background:var(--color-fg)"></i>Other models</span><span><i style="background:var(--color-warn)"></i>Needs caution (as published)</span><span><i style="background:var(--color-panel);border:2px solid var(--color-fg);width:8px;height:8px;border-radius:50%"></i>Same paper, tested properly</span></div>
+    <div class="hfx-chart" data-draw="cmpall" data-source="compare" style="min-height:420px"></div>
+  </section>
+
+  <section id="external" class="hfx-card">
+    <h2>Does it work at another hospital?</h2>
+    <p class="hfx-plain"><b>What this shows:</b> the long-stay model, unchanged, applied once to 242 hip fracture patients at UC Irvine Medical Center (MOVER dataset, 2015–2022) under a plan written before the outcomes were opened. It ranks patients less well than in Boston (0.69 vs 0.77, a usual drop at a new hospital) and above age + Charlson, although with 66 events that gap is not statistically clear (+0.06, 95% CI −0.04 to +0.17). Its predicted rate matched reality: 26.5% predicted, 27.3% actual. The day-2 update also held up (0.68; 28.9% predicted vs 31.8% actual); on the same 198 patients it was slightly better than the day-1 model (+0.01, not statistically clear). The hollow dot is the first run: UC Irvine's lab table held placeholder values and blood-gas and urine tests under blood-test names; mapping labs by their LOINC code, as MIMIC does by item, fixed the calibration. Both runs are reported.</p>
+    <div class="legend"><span><i style="background:var(--hfx-accent)"></i>Our model at UC Irvine</span><span><i style="background:var(--color-fg)"></i>Boston test (dashed line)</span><span><i style="background:var(--cds-chart-muted)"></i>Comparison score</span></div>
+    <div class="hfx-chart" data-draw="ext" data-source="external" style="min-height:280px"></div>
+    <p class="muted" style="margin-top:6px">Exploratory: 66 long stays, fewer than the 100 planned, so ranges are wide. Death models were not tested here: UC Irvine recorded too few deaths. O/E = actual ÷ predicted long stays (1.00 = exact); slope near 1 = predictions spread correctly.</p>
+  </section>
+
+  <section id="optimism" class="hfx-card">
+    <h2>Why do some published models report 0.90 or more?</h2>
+    <p class="hfx-plain"><b>What this shows:</b> we re-ran our own model with common shortcuts. Black dot = done correctly, red dot = same model with the shortcut. The biggest jumps come from copying patients before splitting the data (especially with boosting) and from reporting the best of many small random splits; information recorded after the prediction time adds about +0.08 to +0.09. Shortcuts alone push an honest ~0.80 model to 0.97–1.00, the top of the published range. Development patients only (2008–2016); dashed line = honest test on later patients.</p>
+    <div class="hfx-controls">
+      <label class="muted" for="hfx-opt">Outcome</label>
+      <select id="hfx-opt" class="dash-select" aria-label="Outcome for the shortcut chart">
+        <option value="mort_30d">30-day mortality</option>
+        <option value="mort_1y">1-year mortality</option>
+        <option value="prolonged_los">Stay &gt; 7 days</option>
+      </select>
+    </div>
+    <div class="legend" style="margin-top:8px"><span><i style="background:var(--color-fg)"></i>Done correctly</span><span><i style="background:var(--color-bad)"></i>With the shortcut</span><span><i style="background:var(--hfx-accent)"></i>Honest temporal test</span></div>
+    <div class="hfx-chart" data-draw="opt" data-source="optimism" style="min-height:300px"></div>
+    <h3 style="margin-top:var(--cds-gap-lg)">The two papers above 0.90, re-run on our patients</h3>
+    <p class="hfx-plain"><b>What this shows:</b> we rebuilt each paper's method step by step on our development patients. Diamonds are the papers' own numbers; black dots are the recipe done correctly; red dots are the recipe with its shortcut. Tian's 0.988 comes back as 1.000 when a decision tree is scored on the patients it learned from, and as 0.602 under cross-validation, matching Tian's own 0.605. Lei's recipe gives 0.72 done correctly; with synthetic oversampling applied before the split (the paper does not say in which order) it reaches 0.99, above Lei's 0.908. Lei's death outcome is replaced by 30-day death here.</p>
+    <div class="legend"><span><i style="background:var(--color-warn)"></i>Paper's own number</span><span><i style="background:var(--color-fg)"></i>Our data, done correctly</span><span><i style="background:var(--color-bad)"></i>Our data, with the shortcut</span></div>
+    <div class="hfx-chart" data-draw="papers" data-source="papers" style="min-height:360px"></div>
+  </section>
+
+  <section id="per-outcome" class="hfx-card">
+    <h2>Detailed checks, one outcome at a time</h2>
+    <p class="muted">Pick an outcome. Each chart answers one question.</p>
+    <div class="hfx-controls">
+      <label class="muted" for="hfx-outcome">Outcome</label>
+      <select id="hfx-outcome" class="dash-select" aria-label="Outcome">
+        <option value="mort_30d">30-day mortality</option>
+        <option value="mort_1y">1-year mortality (compact model)</option>
+        <option value="prolonged_los">Stay &gt; 7 days</option>
+        <option value="readmit_30d">30-day readmission</option>
+      </select>
+    </div>
+    <div class="hfx-grid" style="margin-top:var(--cds-gap-md)">
+      <div id="roc-card">
+        <h3>Does it tell high-risk from low-risk patients?</h3>
+        <p class="hfx-plain">The more the blue curve bows toward the top-left corner, the better; the diagonal is a coin toss. Each point is one possible cut-off: how many true cases it catches (up) against how many false alarms it raises (right).</p>
+        <div class="legend"><span><i style="background:var(--hfx-accent)"></i>Our model</span></div>
+        <div class="hfx-chart" data-draw="roc" data-source="roc"></div>
+      </div>
+      <div id="cal-card">
+        <h3>Do the predicted percentages come true?</h3>
+        <p class="hfx-plain">Patients are grouped into tenths by predicted risk; neighbouring tenths are merged where needed so that no group has fewer than 11 events. Each dot compares the predicted rate with what actually happened. Dots on the dashed line = predictions match reality; above the line = more events than predicted.</p>
+        <div class="hfx-chart" data-draw="cal" data-source="calibration"></div>
+      </div>
+    </div>
+    <div id="dca-card" style="margin-top:var(--cds-gap-lg)">
+      <h3>Is it worth acting on?</h3>
+      <p class="hfx-plain">Suppose the team acts (for example, a geriatric review) for every patient above a chosen risk. The curve shows the benefit: patients correctly flagged, minus a penalty for unnecessary flags. Where blue sits above the grey “treat all” line and above zero, using the model does more good than acting on everyone or on no one. Drag to try different cut-offs.</p>
+      <div class="legend"><span><i style="background:var(--hfx-accent)"></i>Our model (band = 95% CI)</span><span><i style="background:var(--cds-chart-reference)"></i>Treat all</span></div>
+      <div class="hfx-chart" data-draw="dca" data-source="dca"></div>
+    </div>
+    <div class="hfx-grid" style="margin-top:var(--cds-gap-lg)">
+      <div id="thr-card">
+        <h3>What happens at the risk-group cut-offs?</h3>
+        <p class="muted">“&lt;11 events”: too few patients with the outcome to show without revealing a small count.</p>
+        <p class="hfx-plain">Cut-offs were fixed on earlier patients: moderate = above the middle, high = top 10%. Sensitivity = share of all events that were flagged; PPV = share of flagged patients who had the event; NPV = share of unflagged patients who did not.</p>
+        <div class="hfx-tablewrap"><table data-source="thresholds" data-row-key="outcome_key,flag">
+          <thead><tr><th data-field="flag">Flag</th><th class="n" data-field="threshold">Cut-off</th><th class="n" data-field="flagged">Flagged</th><th class="n" data-field="sensitivity">Sensitivity</th><th class="n" data-field="specificity">Specificity</th><th class="n" data-field="PPV">PPV</th><th class="n" data-field="NPV">NPV</th></tr></thead>
+          <tbody data-draw="thr"></tbody>
+        </table></div>
+      </div>
+    </div>
+    <div id="sub-card" style="margin-top:var(--cds-gap-lg)">
+      <h3>Does it work equally well for different patients?</h3>
+      <p class="hfx-plain">Accuracy in each patient group, with its 95% range; dashed line = all patients. Dots near the line = similar accuracy. Amber O/E on the right = predicted numbers clearly off for that group. Small groups have wide ranges; groups with fewer than 10 events are not estimated and counts under 11 are hidden.</p>
+      <div class="hfx-chart" data-draw="sub" data-source="subgroups"></div>
+    </div>
+  </section>
+
+  <section id="timing" class="hfx-card">
+    <h2>Does waiting a day or two help?</h2>
+    <p class="hfx-plain"><b>What this shows:</b> the same patients scored at three moments. The long-stay estimate gets clearly better as surgery and recovery information arrives (the stay &gt; 7 days line rises), so it is updated after post-op day 2. Death risk is about as accurate at day 1 as later, so there is no reason to wait.</p>
+    <div class="legend"><span><i style="background:var(--hfx-c0)"></i>30-day mortality</span><span><i style="background:var(--hfx-c1)"></i>1-year mortality</span><span><i style="background:var(--hfx-c2)"></i>Stay &gt; 7 days</span></div>
+    <div class="hfx-chart" data-draw="time" data-source="timecourse"></div>
+  </section>
+
+  <section id="drift" class="hfx-card">
+    <h2>Does it keep working in later years?</h2>
+    <p class="hfx-plain"><b>What this shows:</b> each period is predicted by a model built only on earlier years. Left: accuracy stays roughly level over 15 years, so the ranking holds up. Right: the predicted <i>numbers</i> drift (long stays became more common, so the dot moves above 1). That is why the model is re-anchored on recent patients before use. The share of patients transferred in from other hospitals is shown under each period.</p>
+    <div class="legend"><span><i style="background:var(--hfx-c0)"></i>30-day mortality</span><span><i style="background:var(--hfx-c1)"></i>1-year mortality (compact)</span><span><i style="background:var(--hfx-c2)"></i>Stay &gt; 7 days</span><span><i style="background:var(--hfx-c3)"></i>30-day readmission</span></div>
+    <div class="hfx-grid">
+      <div><h3>AUROC</h3><div class="hfx-chart" data-draw="roll_auc" data-source="rolling"></div></div>
+      <div><h3>Observed ÷ expected</h3><div class="hfx-chart" data-draw="roll_oe" data-source="rolling"></div></div>
+    </div>
+    <p class="hfx-plain" id="drift-policy"><b>When to re-anchor:</b> a model fitted once on 2008–2010 was replayed on each later period under three rules: never update, re-anchor after an alarm (observed ÷ expected clearly off 1), or re-anchor every period. Ranking held throughout (AUROC 0.74–0.86). Never updating let the long-stay estimate drift to 1.65× too few predicted by 2020–22. Re-anchoring every period kept the average error lowest (long stay 0.13, 1-year 0.10, 30-day 0.12 on the log scale) and was the rule set in advance; re-anchoring only after an alarm was almost as good (0.16, 0.09, 0.12) with 3 updates instead of 12. Even so, long stays in 2020–22 were still about a third above prediction, so the board is re-anchored on 2020–22 and the stay estimate is shown as a minimum. In use, the same check would run monthly or quarterly.</p>
+  </section>
+
+  <section id="robust" class="hfx-card">
+    <h2>Stress tests: can the results be explained away?</h2>
+    <p class="hfx-plain"><b>What this shows:</b> three ways the results could be fooling us. <b>1. Is it just copying the doctors?</b> Removing all clinician orders and consults barely changes death predictions; only long stay drops slightly (−0.02). <b>2. Could it find patterns in noise?</b> With shuffled outcomes it scores ~0.50, a coin toss, as it should. <b>3. What if some deaths were never recorded?</b> If missed deaths were random, 30-day accuracy would fall; if they followed the model’s risk, nothing changes. This is the main uncertainty, stated in the limits.</p>
+    <div class="hfx-tablewrap"><table data-source="robustness" data-row-key="check,outcome">
+      <thead><tr><th data-field="check">Check</th><th data-field="outcome">Outcome</th><th class="n" data-field="result_auroc">AUROC</th><th class="n" data-field="reference_auroc">Reference</th><th class="n" data-field="delta">Change</th><th data-field="note">Note</th></tr></thead>
+      <tbody data-draw="rob"></tbody>
+    </table></div>
+  </section>
+
+  <section id="cohort" class="hfx-card">
+    <h2>Who was studied?</h2>
+    <p class="hfx-plain"><b>What this shows:</b> how we went from every hip fracture admission to the patients used. Grey bars = steps of selection; blue bars = the later patients kept aside and used only once, for the final check.</p>
+    <div class="hfx-chart" data-draw="flow" data-source="flow" style="min-height:220px"></div>
+  </section>
+
+  <section id="references" class="hfx-card">
+    <h2>References</h2>
+    <p class="hfx-plain"><b>Models and scores compared.</b> Numbers match the brackets in the comparison chart. Accuracy figures were checked against each paper.</p>
+    <ol class="hfx-refs">
+      <li><b>NHFS score.</b> Maxwell MJ, Moran CG, Moppett IK. Development and validation of a preoperative scoring system to predict 30 day mortality in patients undergoing hip fracture surgery. <i>Br J Anaesth</i>. 2008;101(4):511–7. <a href="https://doi.org/10.1093/bja/aen236" target="_blank" rel="noopener">doi:10.1093/bja/aen236</a></li>
+      <li><b>Charlson comorbidity index.</b> Charlson ME, Pompei P, Ales KL, MacKenzie CR. A new method of classifying prognostic comorbidity in longitudinal studies: development and validation. <i>J Chronic Dis</i>. 1987;40(5):373–83. <a href="https://doi.org/10.1016/0021-9681(87)90171-8" target="_blank" rel="noopener">doi:10.1016/0021-9681(87)90171-8</a></li>
+      <li>Lei M, Feng T, Chen M, et al. Establishment and validation of an artificial intelligence web application for predicting postoperative in-hospital mortality in patients with hip fracture: a national cohort study of 52 707 cases. <i>Int J Surg</i>. 2024. <a href="https://doi.org/10.1097/JS9.0000000000001599" target="_blank" rel="noopener">doi:10.1097/JS9.0000000000001599</a></li>
+      <li>Mosfeldt M, Jørgensen HL, Lauritzen JB, Jansson K. External validation of machine learning models for estimation of mortality 1, 3, 6, and 12 months after hip fracture on 5,055 consecutive patients. <i>Acta Orthop</i>. 2026;97:352–8. <a href="https://doi.org/10.2340/17453674.2026.45871" target="_blank" rel="noopener">doi:10.2340/17453674.2026.45871</a></li>
+      <li>Gong Y, Zhang K, Chen W, et al. Development and temporal external validation of a novel nomogram for predicting one-year mortality in the older adult with hip fracture. <i>Front Med</i>. 2025;12. <a href="https://doi.org/10.3389/fmed.2025.1532196" target="_blank" rel="noopener">doi:10.3389/fmed.2025.1532196</a></li>
+      <li>Machine learning-based prediction of short- and long-term mortality for shared decision-making in older hip fracture patients: the Dutch Hip Fracture Audit algorithms in 74,396 cases. <i>Acta Orthop</i>. 2025. <a href="https://doi.org/10.2340/17453674.2025.44248" target="_blank" rel="noopener">doi:10.2340/17453674.2025.44248</a></li>
+      <li>Trad F, Isber B, Yammine R, et al. Parsimonious and explainable machine learning for predicting mortality in patients post hip fracture surgery. <i>Sci Rep</i>. 2025;15. <a href="https://doi.org/10.1038/s41598-025-98713-6" target="_blank" rel="noopener">doi:10.1038/s41598-025-98713-6</a></li>
+      <li>Diaz-Ledezma C, Mardones R. Predicting prolonged hospital stays in elderly patients with hip fractures managed during the COVID-19 pandemic in Chile: an artificial neural networks study. <i>HSS J</i>. 2022. <a href="https://doi.org/10.1177/15563316221120582" target="_blank" rel="noopener">doi:10.1177/15563316221120582</a></li>
+      <li>Schneider AM, Denyer S, Brown NM. Risk factors associated with extended length of hospital stay after geriatric hip fracture. <i>J Am Acad Orthop Surg Glob Res Rev</i>. 2021;5(5):e21.00073. <a href="https://doi.org/10.5435/JAAOSGlobal-D-21-00073" target="_blank" rel="noopener">doi:10.5435/JAAOSGlobal-D-21-00073</a></li>
+      <li>Liu H, Xing F, Jiang J, Chen Z, Xiang Z, Duan X. Random forest predictive modeling of prolonged hospital length of stay in elderly hip fracture patients. <i>Front Med</i>. 2024;11:1362153. <a href="https://doi.org/10.3389/fmed.2024.1362153" target="_blank" rel="noopener">doi:10.3389/fmed.2024.1362153</a></li>
+      <li>Tian CW, Chen XX, Shi L, et al. Machine learning applications for the prediction of extended length of stay in geriatric hip fracture patients. <i>World J Orthop</i>. 2023;14(10):741–54. <a href="https://doi.org/10.5312/wjo.v14.i10.741" target="_blank" rel="noopener">doi:10.5312/wjo.v14.i10.741</a></li>
+    </ol>
+    <p class="muted" style="margin-top:var(--cds-gap-md)"><b>Other scores we tested on our own patients</b> (results in the project files): Elixhauser index (van Walraven C, et al. <i>Med Care</i>. 2009;47(6):626–33), Hospital Frailty Risk Score (Gilbert T, et al. <i>Lancet</i>. 2018;391(10132):1775–82), and for readmission LACE (van Walraven C, et al. <i>CMAJ</i>. 2010;182(6):551–7) and HOSPITAL (Donzé J, et al. <i>JAMA Intern Med</i>. 2013;173(8):632–8).</p>
+    <p class="muted"><b>Reviews used for context:</b> Lex JR, Di Michele J, Koucheki R, et al. Artificial intelligence for hip fracture detection and outcome prediction: a systematic review and meta-analysis. <i>JAMA Netw Open</i>. 2023;6(3):e233391 (mortality models: median AUROC 0.80 at 30 days, 0.81 at 1 year). Liu F, et al. Predictive value of machine learning models in postoperative mortality of older adults patients with hip fracture: a systematic review and meta-analysis. <i>Arch Gerontol Geriatr</i>. 2023;115:105120.</p>
+  </section>
+
+  <details id="notes">
+    <summary>Definitions and limits</summary>
+    <ul>
+      <li>Prediction time: end of post-operative day 1 (surgery date + 2 days); stay &gt; 7 days is also updated at the end of day 2 and is only predicted while still undetermined.</li>
+      <li>Models: penalised logistic regression with sigmoid recalibration; 30-day mortality uses a penalised Cox model. 1-year charts show the 25-predictor compact model (same accuracy as the 89-predictor model, more stable).</li>
+      <li>Every model choice was made on development data with a pre-specified rule (+0.005 AUROC in all three repeats); the test set was used once.</li>
+      <li>Deaths after discharge come from Massachusetts state records, so deaths out of state may be missed; readmissions count this hospital only.</li>
+      <li>Built at a single centre (the long-stay model was also checked once at UC Irvine, 242 patients); 85% of test patients are White, so smaller groups have wide intervals. Only aggregate numbers are shown here.</li>
+    </ul>
+  </details>
+  </section>
+</div>
+
+<script>
+  window.hfxState = window.hfxState || { outcome: 'mort_30d', thr: {} };
+  window.H = {
+    n: (v) => (v === null || v === undefined || v === '' ? null : +v),
+    f3: (v) => (v === null || v === undefined || v === '' || isNaN(+v) ? '—' : (+v).toFixed(3)),
+    sgn: (v) => (v === null || v === undefined || v === '' ? '—' : ((+v >= 0 ? '+' : '') + (+v).toFixed(3))),
+    pct: (v) => (v === null || v === undefined ? '—' : Math.round(+v * 100) + '%'),
+    name: { mort_30d: '30-day mortality', mort_1y: '1-year mortality', prolonged_los: 'Stay > 7 days', readmit_30d: '30-day readmission' },
+    enc: (v) => String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D').replace(/,/g, '%2C'),
+    color: (i) => (window.dash && dash.colors ? dash.colors[i % dash.colors.length] : 'currentColor'),
+    placeholder: (el, d) => { el.replaceChildren(); const p = document.createElement('p'); p.className = 'muted';
+      p.textContent = d.status === 'error' ? 'Failed to load' : '—'; el.appendChild(p); },
+    tip: (el) => {
+      const t = document.createElement('div'); t.className = 'hfx-tip'; t.hidden = true; el.appendChild(t);
+      return {
+        show(evt, lines) {
+          t.replaceChildren(...lines.map((s) => { const d = document.createElement('div'); d.textContent = s; return d; }));
+          t.hidden = false; const r = el.getBoundingClientRect();
+          let x = evt.clientX - r.left + 12, y = evt.clientY - r.top + 12;
+          if (x + t.offsetWidth > el.clientWidth) x = Math.max(0, evt.clientX - r.left - t.offsetWidth - 12);
+          t.style.left = x + 'px'; t.style.top = y + 'px';
+        },
+        hide() { t.hidden = true; },
+      };
+    },
+    axis: (g) => { g.selectAll('path,line').style('stroke', 'var(--cds-chart-axis)'); g.selectAll('text').style('fill', 'var(--cds-text-secondary)').style('font-size', '11px'); },
+    grid: (g) => { g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); g.select('.domain').remove(); g.selectAll('text').remove(); },
+    svg: (el, w, h, label) => d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', label),
+  };
+  document.querySelectorAll('#dash-root .hfx').forEach((root) => {
+    root.style.setProperty('--hfx-accent', H.color(0));
+    for (let i = 0; i < 4; i++) root.style.setProperty('--hfx-c' + i, H.color(i));
+  });
+  document.querySelectorAll('#hfx-outcome').forEach((sel) => {
+    sel.value = hfxState.outcome;
+    sel.addEventListener('change', () => {
+      hfxState.outcome = sel.value;
+      ['roc', 'cal', 'dca', 'thr', 'sub'].forEach((n) => dash.draw(n));
+    });
+  });
+</script>
+
+<script>
+  // clinician view: tabs, risk-group calculations, icon arrays
+  const showTab = (id) => {
+    document.querySelectorAll('#dash-root [data-panel]').forEach((p) => { p.hidden = p.id !== id; });
+    document.querySelectorAll('#tabs button').forEach((b) => {
+      const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  };
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { showTab(b.dataset.tab); dash.setLink(b.dataset.tab); }));
+  if (location.hash === '#tech') showTab('tech');
+
+  dash.calc('bands', {
+    title: 'Risk groups: share of patients and outcome rate',
+    description: 'For each risk group (cut-offs set on development data), the share of test patients in it and how many in 100 had the outcome, from the cut-off table and the test totals.',
+    inputs: ['thresholds', 'headline'],
+    fn: (thresholds, headline) => {
+      const pc = (s) => parseFloat(String(s)) / 100;
+      const out = [];
+      ['mort_30d', 'mort_1y', 'prolonged_los'].forEach((k) => {
+        const h = headline.find((r) => r.outcome === k);
+        const mh = thresholds.find((r) => r.outcome_key === k && r.flag === 'moderate or high');
+        const hi = thresholds.find((r) => r.outcome_key === k && r.flag === 'high');
+        if (!h || !mh || !hi) return;
+        const N = +h.n, E = +h.events;
+        const lowShare = 1 - pc(mh.flagged), highShare = pc(hi.flagged), modShare = pc(mh.flagged) - pc(hi.flagged);
+        const modRate = ((pc(mh.sensitivity) - pc(hi.sensitivity)) * E) / (modShare * N);
+        const c1 = (+mh.threshold * 100).toFixed(1), c2 = (+hi.threshold * 100).toFixed(1);
+        out.push({ outcome: k, band: 'Low', share: Math.round(lowShare * 100), rate: Math.round((1 - pc(mh.NPV)) * 100), cutoff: `predicted risk under ${c1}%` });
+        out.push({ outcome: k, band: 'Moderate', share: Math.round(modShare * 100), rate: Math.round(modRate * 100), cutoff: `predicted risk ${c1}–${c2}%` });
+        out.push({ outcome: k, band: 'High', share: Math.round(highShare * 100), rate: Math.round(pc(hi.PPV) * 100), cutoff: `predicted risk ${c2}% or more` });
+      });
+      return out;
+    },
+  });
+  dash.calc('overall', {
+    title: 'Overall outcome rate and high-risk ratio',
+    description: 'Share of test patients who had each outcome (events ÷ n), and how many times higher the rate was in the high-risk group (its PPV ÷ the overall rate).',
+    inputs: ['thresholds', 'headline'],
+    fn: (thresholds, headline) => ['mort_30d', 'mort_1y', 'prolonged_los'].map((k) => {
+      const h = headline.find((r) => r.outcome === k);
+      const hi = thresholds.find((r) => r.outcome_key === k && r.flag === 'high');
+      if (!h || !hi) return null;
+      const rate = +h.events / +h.n;
+      return { outcome: k, rate: Math.round(rate * 1000) / 10, high_ratio: Math.round((parseFloat(hi.PPV) / 100 / rate) * 10) / 10 };
+    }).filter(Boolean),
+  });
+  dash.calc('ranking', {
+    title: 'Correct rankings out of 100 pairs: model against existing scores',
+    description: 'Test AUROC × 100 for this model (headline) and for the NHFS score and age alone on the same test patients (comparators).',
+    inputs: ['headline', 'comparators'],
+    fn: (headline, comparators) => {
+      const out = [];
+      ['mort_30d', 'mort_1y', 'prolonged_los'].forEach((k) => {
+        const h = headline.find((r) => r.outcome === k); if (!h) return;
+        out.push({ outcome: k, tool: 'This model', in100: Math.round(+h.auroc * 100) });
+        [['NHFS (score)', 'NHFS score'], ['Age only', 'Age alone']].forEach(([c, t]) => {
+          const r = comparators.find((z) => z.outcome === k && z.comparator === c);
+          if (r) out.push({ outcome: k, tool: t, in100: Math.round(+r.comparator_auroc * 100) });
+        });
+      });
+      return out;
+    },
+  });
+
+  const BAND_COL = { Low: 'var(--color-ok)', Moderate: 'var(--color-warn)', High: 'var(--color-bad)' };
+  dash.draw('ratio', (el) => { const d = dash.data('overall');
+    const r = d.status === 'ok' ? d.data.find((x) => x.outcome === el.dataset.o) : null;
+    el.textContent = r ? r.high_ratio.toFixed(1) : '—'; });
+
+  dash.draw('ladder', (el) => {
+    const b = dash.data('bands'), o = dash.data('overall');
+    if (b.status !== 'ok' || o.status !== 'ok') { H.placeholder(el, b.status !== 'ok' ? b : o); return; }
+    el.replaceChildren();
+    const k = el.dataset.o, verb = el.dataset.v;
+    const rows = ['Low', 'Moderate', 'High'].map((n) => b.data.find((r) => r.outcome === k && r.band === n)).filter(Boolean);
+    const all = o.data.find((r) => r.outcome === k);
+    const W = Math.max(260, el.clientWidth), labW = 78, rh = 38, top = 22, Hh = top + rows.length * rh + 4;
+    const xmax = Math.max(40, Math.ceil(d3.max(rows, (r) => r.rate) / 20) * 20);
+    const x = d3.scaleLinear().domain([0, xmax]).range([labW, W - 44]);
+    const svg = H.svg(el, W, Hh, `Share of patients who ${verb}, by risk group: ` + rows.map((r) => `${r.band} ${r.rate}%`).join(', ') + (all ? `; all patients ${all.rate}%` : ''));
+    const tip = H.tip(el);
+    rows.forEach((r, i) => {
+      const y0 = top + i * rh;
+      svg.append('text').attr('x', 0).attr('y', y0 + 15).style('font-weight', 500).text(r.band);
+      svg.append('rect').attr('x', labW).attr('y', y0 + 2).attr('width', x(xmax) - labW).attr('height', 20).attr('rx', 3).style('fill', 'var(--color-border-line)').style('opacity', 0.5);
+      svg.append('rect').attr('x', labW).attr('y', y0 + 2).attr('width', Math.max(2, x(r.rate) - labW)).attr('height', 20).attr('rx', 3).style('fill', BAND_COL[r.band])
+        .attr('data-source', 'bands').attr('data-field', 'rate').attr('data-where', `outcome=${k}&band=${r.band}`)
+        .on('mousemove', (e) => tip.show(e, [`${r.band} risk · ${r.share}% of patients`, `${r.rate} in 100 ${verb}`, r.cutoff]))
+        .on('mouseleave', () => tip.hide());
+      svg.append('text').attr('x', x(r.rate) + 6).attr('y', y0 + 17).style('font-weight', 600)
+        .attr('data-source', 'bands').attr('data-field', 'rate').attr('data-where', `outcome=${k}&band=${r.band}`).text(`${r.rate}%`);
+    });
+    if (all) {
+      svg.append('line').attr('x1', x(all.rate)).attr('x2', x(all.rate)).attr('y1', top - 4).attr('y2', Hh).style('stroke', 'var(--color-fg)').style('stroke-dasharray', '3 3').style('opacity', 0.7);
+      svg.append('text').attr('class', 'sub').attr('x', x(all.rate)).attr('y', top - 8).attr('text-anchor', x(all.rate) > W - 90 ? 'end' : 'middle')
+        .attr('data-source', 'overall').attr('data-field', 'rate').attr('data-where', `outcome=${k}`).text(`All patients ${all.rate}%`);
+    }
+  });
+
+  dash.draw('mix', (el) => {
+    const d = dash.data('bands'); el.replaceChildren();
+    if (d.status !== 'ok') return;
+    const k = el.dataset.o;
+    ['Low', 'Moderate', 'High'].forEach((n) => {
+      const r = d.data.find((z) => z.outcome === k && z.band === n); if (!r) return;
+      const s = document.createElement('span'); s.style.flex = `${r.share} 0 0`; s.style.background = BAND_COL[n];
+      s.textContent = r.share >= 9 ? `${n} ${r.share}%` : `${r.share}%`; s.title = `${n} risk: ${r.share}% of patients (${r.cutoff})`;
+      s.dataset.source = 'bands'; s.dataset.field = 'share'; s.dataset.where = `outcome=${k}&band=${n}`;
+      el.appendChild(s);
+    });
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', 'Share of patients in each risk group: ' + d.data.filter((z) => z.outcome === k).map((z) => `${z.band} ${z.share}%`).join(', '));
+  });
+
+  dash.draw('ranking', (el) => {
+    const d = dash.data('ranking');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const keys = ['mort_30d', 'mort_1y', 'prolonged_los'];
+    const lab = { mort_30d: 'Death within 30 days', mort_1y: 'Death within 1 year', prolonged_los: 'Stay longer than 7 days' };
+    const sty = { 'This model': [H.color(0), 1, 7], 'NHFS score': ['var(--cds-chart-muted)', 1, 5.5], 'Age alone': ['var(--cds-chart-muted)', 0.5, 5.5] };
+    const W = Math.max(300, el.clientWidth), narrow = W < 560, labW = narrow ? 0 : 170, rh = narrow ? 56 : 44, top = 8;
+    const Hh = top + keys.length * rh + 28;
+    const x = d3.scaleLinear().domain([50, 100]).range([labW + 10, W - 30]);
+    const svg = H.svg(el, W, Hh, 'Correct rankings out of 100 for this model, the NHFS score and age alone, for three outcomes');
+    svg.append('g').attr('transform', `translate(0,${Hh - 22})`).call(d3.axisBottom(x).tickValues([50, 60, 70, 80, 90, 100])).call(H.axis);
+    const tip = H.tip(el);
+    keys.forEach((k, i) => {
+      const rr = d.data.filter((r) => r.outcome === k); if (!rr.length) return;
+      const cy = top + i * rh + (narrow ? 34 : rh / 2);
+      svg.append('text').attr('x', 0).attr('y', narrow ? cy - 16 : cy + 4).style('font-size', '12px').style('fill', 'var(--color-fg)').text(lab[k]);
+      const lo = d3.min(rr, (r) => r.in100), hi = d3.max(rr, (r) => r.in100);
+      svg.append('line').attr('x1', x(lo)).attr('x2', x(hi)).attr('y1', cy).attr('y2', cy).style('stroke', 'var(--color-border-line)').style('stroke-width', 4).style('stroke-linecap', 'round');
+      [...rr].sort((a, b) => (a.tool === 'This model') - (b.tool === 'This model')).forEach((r) => {
+        const [c, op, rad] = sty[r.tool] || ['var(--cds-chart-muted)', 1, 5];
+        svg.append('circle').attr('cx', x(r.in100)).attr('cy', cy).attr('r', rad).style('fill', c).style('opacity', op)
+          .attr('data-source', 'ranking').attr('data-field', 'in100').attr('data-where', `outcome=${k}&tool=${H.enc(r.tool)}`)
+          .on('mousemove', (e) => tip.show(e, [`${lab[k]} · ${r.tool}`, `Right ${r.in100} times in 100`]))
+          .on('mouseleave', () => tip.hide());
+      });
+      const m = rr.find((r) => r.tool === 'This model');
+      if (m) svg.append('text').attr('x', x(m.in100) + 10).attr('y', cy - 9).style('font-size', '12px').style('font-weight', 600).style('fill', H.color(0))
+        .attr('data-source', 'ranking').attr('data-field', 'in100').attr('data-where', `outcome=${k}&tool=${H.enc('This model')}`).text(m.in100);
+    });
+  });
+  dash.draw('drivers', (el) => {
+    const d = dash.data('drivers'); el.replaceChildren();
+    if (d.status !== 'ok') { const li = document.createElement('li'); li.textContent = d.status === 'error' ? 'Failed to load' : '—'; el.appendChild(li); return; }
+    d.data.filter((r) => r.outcome === el.dataset.o).sort((a, b) => +a.rank - +b.rank).forEach((r) => {
+      const up = r.effect === 'raises risk';
+      const li = document.createElement('li');
+      const ar = document.createElement('span'); ar.className = 'ar ' + (up ? 'up' : 'dn'); ar.textContent = up ? '↑' : '↓';
+      const tx = document.createElement('span'); tx.textContent = `${r.factor} ${r.effect}`;
+      tx.dataset.source = 'drivers'; tx.dataset.field = 'factor'; tx.dataset.where = `outcome=${r.outcome}&rank=${r.rank}`;
+      const bar = document.createElement('div'); bar.className = 'bar';
+      const fill = document.createElement('span'); fill.style.width = `${+r.strength}%`;
+      fill.style.background = up ? 'var(--color-bad)' : 'var(--color-ok)'; fill.style.opacity = '0.75';
+      fill.dataset.source = 'drivers'; fill.dataset.field = 'strength'; fill.dataset.where = `outcome=${r.outcome}&rank=${r.rank}`;
+      bar.appendChild(fill);
+      const kd = document.createElement('span'); kd.className = 'kind'; kd.textContent = r.kind;
+      li.append(ar, tx, bar, kd); el.appendChild(li);
+    });
+  });
+</script>
+
+<script>
+  // doctor-facing helpers: risk bar, planning checklist, quick navigation, 100-patient icon array
+  H.riskBar = (r) => {
+    const lo = +r.cut_lo, hi = +r.cut_hi, risk = +r.risk;
+    if (!(lo > 0) || !(hi > 0) || isNaN(risk)) return null;
+    const wrap = document.createElement('div'); wrap.className = 'hfx-rbar';
+    const band = risk >= hi ? 'High' : risk >= lo ? 'Moderate' : 'Low';
+    wrap.setAttribute('role', 'img');
+    wrap.setAttribute('aria-label', `Risk ${risk}% on a 0 to 100% scale; low below ${lo}%, moderate ${lo}–${hi}%, high from ${hi}%` + (r.rng_lo !== '' && r.rng_lo !== undefined ? `; likely ${r.rng_lo}–${r.rng_hi}%` : ''));
+    const track = document.createElement('div'); track.className = 'trk';
+    [['z low', 0, lo], ['z mod', lo, hi], ['z high', hi, 100]].forEach(([c, a, b]) => {
+      const z = document.createElement('span'); z.className = c; z.style.left = a + '%'; z.style.width = (b - a) + '%'; track.appendChild(z); });
+    if (r.rng_lo !== '' && r.rng_lo !== undefined && r.rng_hi !== '') {
+      const g = document.createElement('span'); g.className = 'rng'; g.style.left = (+r.rng_lo) + '%'; g.style.width = Math.max(1, +r.rng_hi - +r.rng_lo) + '%';
+      g.title = `Likely range ${r.rng_lo}–${r.rng_hi}%`; track.appendChild(g); }
+    const m = document.createElement('span'); m.className = 'mk ' + band.toLowerCase(); m.style.left = Math.min(100, Math.max(0, risk)) + '%';
+    m.title = `${risk}% · ${band}`; track.appendChild(m);
+    const ax = document.createElement('div'); ax.className = 'ax';
+    const labs = [];
+    if (lo >= 9) labs.push([0, '0']);
+    labs.push([lo, `${Math.round(lo)}`]);
+    if (hi - lo >= 9 && 100 - hi >= 12) labs.push([hi, `${Math.round(hi)}`]);
+    labs.push([100, '100%']);
+    labs.forEach(([v, t]) => { const s = document.createElement('span'); s.style.left = v + '%'; s.textContent = t; s.dataset.v = String(v); ax.appendChild(s); });
+    wrap.append(track, ax); return wrap;
+  };
+
+  const STEPS = {
+    prolonged_los: { High: ['Social work referral today', 'Start rehab / nursing bed search', 'Book a family meeting', 'Check insurance authorisation early'],
+      Moderate: ['Ask about home situation and support', 'Note likely discharge needs at the huddle'] },
+    mort_30d: { High: ['Request geriatric review', 'Goals-of-care conversation with patient and family', 'Review medicines and delirium plan'],
+      Moderate: ['Flag for review at the next ward round'] },
+    mort_1y: { High: ['Discuss goals of care and future planning', 'Arrange follow-up after discharge (GP / geriatrics)'],
+      Moderate: ['Mention at discharge planning'] },
+    dc48: { Likely: ['Confirm transport home or to rehab', 'Check discharge medicines and follow-up appointments'],
+      Possible: ['Ask the team what still blocks discharge'] },
+  };
+  const KEY = (s) => (/48 hours/.test(s) ? 'dc48' : /30 days/.test(s) ? 'mort_30d' : /1 year/.test(s) ? 'mort_1y' : 'prolonged_los');
+  hfxState.ticks = hfxState.ticks || {};
+  H.checklist = (rows) => {
+    const day1 = rows.filter((r) => !/day 2|next morning/.test(r.signal));
+    const items = [];
+    day1.forEach((r) => { const k = KEY(r.signal); (STEPS[k][r.band] || []).forEach((t) => items.push([k, t, r.signal, r.band])); });
+    if (rows.some((r) => r.note)) items.push(['prolonged_los', 'Medicaid: start placement planning whatever the score', 'Stay longer than 7 days', 'Note']);
+    const box = document.createElement('div'); box.className = 'hfx-check';
+    const h = document.createElement('div'); h.className = 'hd';
+    const p = rows[0].patient, done = () => items.filter(([, t]) => hfxState.ticks[p + '|' + t]).length;
+    const prog = document.createElement('span'); prog.className = 'prog';
+    h.append(Object.assign(document.createElement('b'), { textContent: `Planning checklist for ${p}` }), prog);
+    box.appendChild(h);
+    if (!items.length) { box.appendChild(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'All risks low: routine discharge planning, no extra steps.' })); return box; }
+    const ul = document.createElement('ul');
+    const upd = () => { prog.textContent = `${done()} of ${items.length} done`; };
+    items.forEach(([k, t, sig, band]) => {
+      const li = document.createElement('li'); const id = 'chk-' + Math.random().toString(36).slice(2, 8);
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = id; cb.checked = !!hfxState.ticks[p + '|' + t];
+      cb.addEventListener('change', () => { hfxState.ticks[p + '|' + t] = cb.checked; li.classList.toggle('done', cb.checked); upd(); });
+      const lb = document.createElement('label'); lb.htmlFor = id; lb.textContent = t;
+      const tag = document.createElement('span'); tag.className = 'tag ' + (band === 'High' ? 'bad' : k === 'dc48' ? 'dc' : 'warn');
+      tag.textContent = sig.replace('Likely to leave within 48 hours', 'Leave ≤48 h').replace('Stay longer than 7 days', 'Long stay').replace('Death within ', 'Death, ');
+      li.classList.toggle('done', cb.checked); li.append(cb, lb, tag); ul.appendChild(li); });
+    box.appendChild(ul); upd();
+    box.appendChild(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Suggested steps for each risk group, to adapt locally; the model did not test them. Ticks are not saved.' }));
+    return box;
+  };
+
+  document.querySelectorAll('#hfx-nav button').forEach((b) => b.addEventListener('click', () => {
+    const t = document.getElementById(b.dataset.go); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+
+  hfxState.ico = hfxState.ico || { o: 'prolonged_los', b: 'High' };
+  dash.draw('icons', (el) => {
+    const d = dash.data('bands'), o = dash.data('overall');
+    if (d.status !== 'ok' || o.status !== 'ok') { H.placeholder(el, d.status !== 'ok' ? d : o); return; }
+    el.replaceChildren();
+    const S = hfxState.ico, lab = { prolonged_los: ['Stay longer than 7 days', 'stayed longer than 7 days'], mort_30d: ['Death within 30 days', 'died within 30 days'], mort_1y: ['Death within 1 year', 'died within 1 year'] };
+    const pick = (opts, cur, set, aria) => { const g = document.createElement('div'); g.className = 'hfx-demo-pick'; g.setAttribute('role', 'tablist'); g.setAttribute('aria-label', aria);
+      opts.forEach(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = v === cur ? 'on' : ''; b.setAttribute('aria-selected', v === cur ? 'true' : 'false');
+        b.addEventListener('click', () => { set(v); dash.draw('icons'); }); g.appendChild(b); }); return g; };
+    el.append(pick(Object.entries(lab).map(([k, v]) => [k, v[0]]), S.o, (v) => { S.o = v; }, 'Outcome'),
+      pick([['Low', 'Low risk'], ['Moderate', 'Moderate risk'], ['High', 'High risk']], S.b, (v) => { S.b = v; }, 'Risk group'));
+    const r = d.data.find((x) => x.outcome === S.o && x.band === S.b), all = o.data.find((x) => x.outcome === S.o);
+    if (!r || !all) return;
+    const hdd = dash.data('headline'), hd = hdd.status === 'ok' ? hdd.data : [];
+    const n = Math.max(0, Math.min(100, Math.round(r.rate))), avg = Math.round(all.rate);
+    const col = { Low: 'var(--color-ok)', Moderate: 'var(--color-warn)', High: 'var(--color-bad)' }[S.b];
+    const row = document.createElement('div'); row.className = 'hfx-icorow';
+    const W = 230, cell = 23, svg = d3.select(row).append('svg').attr('viewBox', `0 0 ${W} ${W}`).attr('width', W).attr('role', 'img')
+      .attr('aria-label', `${n} of 100 ${S.b.toLowerCase()}-risk patients ${lab[S.o][1]}`);
+    for (let i = 0; i < 100; i++) {
+      const x = (i % 10) * cell + cell / 2, y = Math.floor(i / 10) * cell + cell / 2, on = i < n;
+      const g = svg.append('g').attr('transform', `translate(${x},${y})`);
+      g.append('circle').attr('cy', -4).attr('r', 3.6).style('fill', on ? col : 'var(--color-border-line)');
+      g.append('path').attr('d', 'M-6,8 Q-6,0 0,0 Q6,0 6,8 Z').style('fill', on ? col : 'var(--color-border-line)');
+    }
+    const txt = document.createElement('div'); txt.className = 'hfx-icotxt';
+    const big = document.createElement('div'); big.className = 'big'; big.style.color = col; big.textContent = `${n} of 100`;
+    big.dataset.source = 'bands'; big.dataset.field = 'rate'; big.dataset.where = `outcome=${S.o}&band=${S.b}`;
+    txt.append(big,
+      Object.assign(document.createElement('p'), { textContent: `${S.b}-risk patients ${lab[S.o][1]}.` }),
+      Object.assign(document.createElement('p'), { className: 'muted', textContent: `Average patient: ${avg} of 100. ${r.share}% of patients fall in this group (${r.cutoff}).` }),
+      Object.assign(document.createElement('p'), { className: 'muted', textContent: `From ${(hd.find((x) => x.outcome === S.o) || {}).n || 'the'} later patients the model never saw.` }));
+    row.append(txt); el.appendChild(row);
+  });
+</script>
+
+<script>
+  // ward view: every (invented) patient on the ward, ranked, with team capacity and per-bed cards
+  hfxState.ward = hfxState.ward || { sort: 3, filter: 'all', cap: 6, open: null };
+  H.cardRows = (box, rows, src) => {
+    const lvl = { Low: 'ok', Moderate: 'warn', High: 'bad', Unlikely: 'dc0', Possible: 'dc1', Likely: 'dc2' }, narrow = box.clientWidth < 560;
+    rows.forEach((r) => {
+      const w = `patient=${H.enc(r.patient)}&order=${r.order}`;
+      const bind = (e, f) => { e.dataset.source = src; e.dataset.field = f; e.dataset.where = w; return e; };
+      const row = document.createElement('div'); row.className = 'hfx-demo-row' + (/day 2|next morning/.test(r.signal) ? ' day2' : '') + (/48 hours/.test(r.signal) ? ' dc48' : '') + (narrow ? ' narrow' : '');
+      const a = document.createElement('div'); a.className = 'sig'; a.append(bind(Object.assign(document.createElement('div'), { textContent: r.signal }), 'signal'));
+      { const rb = H.riskBar && H.riskBar(r); if (rb) a.append(rb); }
+      const b = document.createElement('div'); b.className = 'risk';
+      b.append(bind(Object.assign(document.createElement('span'), { className: 'big', textContent: `${r.risk}%` }), 'risk'),
+        bind(Object.assign(document.createElement('span'), { className: 'hfx-pill ' + (lvl[r.band] || 'warn'), textContent: r.band }), 'band'));
+      if (r.range) b.append(bind(Object.assign(document.createElement('span'), { className: 'rng', textContent: `likely ${r.range}` }), 'range'));
+      const c = document.createElement('div'); c.className = 'act';
+      c.append(bind(Object.assign(document.createElement('div'), { className: 'do', textContent: r.action }), 'action'));
+      [['drivers', 'why'], ['note', 'note'], ['caution', 'caution'], ['change', 'chg'], ['nhfs', 'cmp']].forEach(([f, cl]) => {
+        if (r[f]) c.append(bind(Object.assign(document.createElement('div'), { className: cl, textContent: r[f] }), f)); });
+      row.append(a, b, c); box.appendChild(row);
+    });
+  };
+  dash.draw('ward', (el) => {
+    const d = dash.data('ward');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const S = hfxState.ward;
+    const names = [...new Set(d.data.map((r) => r.patient))];
+    const beds = names.map((p) => { const rr = d.data.filter((r) => r.patient === p).sort((a, b) => +a.order - +b.order);
+      return { p, rr, story: rr[0].story, by: Object.fromEntries(rr.map((r) => [+r.order, r])) }; });
+    const ctl = document.createElement('div'); ctl.className = 'hfx-controls hfx-wardctl';
+    const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Sort the ward by');
+    [[3, 'Long stay (day 1)'], [4, 'Long stay (after day 2)'], [1, 'Death within 30 days'], [2, 'Death within 1 year'], ...(beds.every((b) => b.by[5]) ? [[5, 'Likely to leave within 48 h']] : [])].forEach(([v, t]) => {
+      const o = document.createElement('option'); o.value = v; o.textContent = t; if (+S.sort === v) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener('change', () => { S.sort = +sel.value; dash.draw('ward'); });
+    const l1 = Object.assign(document.createElement('label'), { className: 'muted', textContent: 'Sort by' });
+    const pick = document.createElement('div'); pick.className = 'hfx-demo-pick'; pick.setAttribute('role', 'tablist'); pick.setAttribute('aria-label', 'Show');
+    [['all', 'All patients'], ['stay', 'Long stay high'], ['death', 'Death risk high'], ...(beds.every((b) => b.by[5]) ? [['leave', 'Likely to leave ≤48 h']] : []), ['caution', 'Has a caution']].forEach(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = S.filter === v ? 'on' : '';
+      b.setAttribute('aria-selected', S.filter === v ? 'true' : 'false'); b.addEventListener('click', () => { S.filter = v; dash.draw('ward'); }); pick.appendChild(b); });
+    const cap = document.createElement('input'); cap.type = 'number'; cap.min = 0; cap.max = beds.length; cap.value = S.cap; cap.style.width = '56px';
+    cap.setAttribute('aria-label', 'Patients the team can start placement planning for today');
+    cap.addEventListener('change', () => { S.cap = Math.max(0, Math.min(beds.length, +cap.value || 0)); dash.draw('ward'); });
+    const l2 = Object.assign(document.createElement('label'), { className: 'muted', textContent: 'Team can plan for' });
+    const s1 = document.createElement('span'); s1.append(l1, ' ', sel);
+    const s2 = document.createElement('span'); s2.append(l2, ' ', cap, ' patients today');
+    ctl.append(s1, s2); el.append(ctl, pick);
+    const isStay = S.sort === 3 || S.sort === 4;
+    const ranked = [...beds].sort((a, b) => +b.by[S.sort].risk - +a.by[S.sort].risk);
+    const planned = new Set(isStay ? ranked.slice(0, S.cap).map((b) => b.p) : []);
+    const keep = (b) => S.filter === 'all' || (S.filter === 'stay' && (b.by[3].band === 'High' || b.by[4].band === 'High'))
+      || (S.filter === 'death' && (b.by[1].band === 'High' || b.by[2].band === 'High')) || (S.filter === 'leave' && b.by[5] && b.by[5].band === 'Likely') || (S.filter === 'caution' && b.rr.some((r) => r.caution || r.note));
+    const shown = ranked.filter(keep);
+    const sum = document.createElement('p'); sum.className = 'muted hfx-wardsum';
+    const hi = (o) => beds.filter((b) => b.by[o].band === 'High').length;
+    sum.textContent = `${beds.length} patients · long stay high ${hi(3)} (day 1), ${hi(4)} (after day 2) · 30-day death high ${hi(1)} · 1-year death high ${hi(2)}`
+      + (isStay ? ` · planning today: the top ${S.cap} by ${S.sort === 4 ? 'updated ' : ''}long-stay risk` : '');
+    el.appendChild(sum);
+    if (beds.every((b) => b.by[5] && b.by[6])) {
+      const ex = (o) => beds.reduce((a, b) => a + +b.by[o].risk, 0) / 100, lk = (o) => beds.filter((b) => b.by[o].band === 'Likely').length;
+      const dc = document.createElement('div'); dc.className = 'hfx-dcsum'; dc.setAttribute('role', 'status');
+      dc.append(Object.assign(document.createElement('b'), { textContent: `Expected discharges in the next 48 hours: about ${Math.round(ex(5))}` }),
+        Object.assign(document.createElement('span'), { className: 'muted', textContent: ` — the sum of each bed's chance; ${lk(5)} beds are in the likely group. Tomorrow morning: about ${Math.round(ex(6))}, ${lk(6)} likely. On 2017–22 patients the real number was about 0.9 times the expected number.` }));
+      el.appendChild(dc);
+    }
+    const wrap = document.createElement('div'); wrap.className = 'hfx-tablewrap';
+    const NC = beds.every((b) => b.by[5]) ? 10 : 9; const t = document.createElement('table'); t.className = 'hfx-ward';
+    t.innerHTML = '<thead><tr><th class="n">#</th><th>Patient</th><th class="n">Death 30 d</th><th class="n">Death 1 y</th><th class="n">Long stay d1</th><th class="n">Long stay d2</th>' + (NC === 10 ? '<th class="n">Leave ≤48 h</th>' : '') + '<th>Flags</th><th class="n">Checklist</th><th></th></tr></thead>';
+    const tb = document.createElement('tbody'); const lvl = { Low: 'ok', Moderate: 'warn', High: 'bad', Unlikely: 'dc0', Possible: 'dc1', Likely: 'dc2' };
+    shown.forEach((b, i) => {
+      const rk = ranked.indexOf(b) + 1;
+      const tr = document.createElement('tr'); tr.dataset.key = H.enc(b.p); if (planned.has(b.p)) tr.className = 'plan'; if (S.open === b.p) tr.classList.add('open');
+      const td = (x, cls) => { const e = document.createElement('td'); if (cls) e.className = cls; if (x instanceof Node) e.appendChild(x); else e.textContent = x; return e; };
+      const nm = document.createElement('div'); nm.innerHTML = ''; nm.append(Object.assign(document.createElement('b'), { textContent: b.p }));
+      if (planned.has(b.p)) nm.append(' ', Object.assign(document.createElement('span'), { className: 'hfx-pill bad plantag', textContent: 'plan today' }));
+      nm.append(Object.assign(document.createElement('div'), { className: 'muted story', textContent: b.story }));
+      const pill = (o) => { const r = b.by[o]; const s = Object.assign(document.createElement('span'), { className: 'hfx-pill ' + lvl[r.band], textContent: `${r.risk}%` });
+        s.title = `${r.signal}: ${r.risk}% (${r.band})` + (r.range ? `, likely ${r.range}` : ''); s.dataset.source = 'ward'; s.dataset.field = 'risk'; s.dataset.where = `patient=${H.enc(b.p)}&order=${o}`; return s; };
+      const fl = b.rr.flatMap((r) => [...String(r.caution || '').split('; ').filter(Boolean)
+        .map((c) => c.replace('Caution: ', '').replace(' — treat as approximate', '').replace(' — tends to run low', '')), ...(r.note ? ['Medicaid'] : [])]);
+      const box = H.checklist(b.rr); const tot = box.querySelectorAll('li').length; const done = box.querySelectorAll('input:checked').length;
+      const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'hfx-open', textContent: S.open === b.p ? 'Close' : 'Open' });
+      btn.setAttribute('aria-label', `${S.open === b.p ? 'Close' : 'Open'} the card for ${b.p}`);
+      btn.addEventListener('click', () => { S.open = S.open === b.p ? null : b.p; dash.draw('ward'); });
+      tr.append(td(String(rk), 'n'), td(nm), td(pill(1), 'n'), td(pill(2), 'n'), td(pill(3), 'n'), td(pill(4), 'n'), ...(NC === 10 ? [td(pill(5), 'n')] : []),
+        td([...new Set(fl)].join(' · ') || '—', 'flags'), td(tot ? `${done}/${tot}` : '—', 'n chk'), td(btn));
+      tb.appendChild(tr);
+      if (isStay && S.filter === 'all' && rk === S.cap && S.cap < beds.length) {
+        const cl = document.createElement('tr'); cl.className = 'capline'; const c = document.createElement('td'); c.colSpan = NC;
+        c.textContent = `Team capacity reached: ${S.cap} patients planned today`; cl.appendChild(c); tb.appendChild(cl); }
+      if (S.open === b.p) {
+        const dr = document.createElement('tr'); dr.className = 'detail'; const c = document.createElement('td'); c.colSpan = NC;
+        c.appendChild(Object.assign(document.createElement('p'), { className: 'hfx-demo-story', textContent: b.story }));
+        H.cardRows(c, b.rr, 'ward'); c.appendChild(H.checklist(b.rr)); dr.appendChild(c); tb.appendChild(dr);
+        c.querySelectorAll('.hfx-check input').forEach((inp) => inp.addEventListener('change', () => {
+          const t2 = c.querySelectorAll('.hfx-check li').length, d2 = c.querySelectorAll('.hfx-check input:checked').length;
+          tr.querySelector('td.chk').textContent = `${d2}/${t2}`; }));
+      }
+    });
+    if (!shown.length) { const r = document.createElement('tr'); const c = document.createElement('td'); c.colSpan = NC; c.className = 'muted'; c.textContent = 'No patients match this filter.'; r.appendChild(c); tb.appendChild(r); }
+    t.appendChild(tb); wrap.appendChild(t); el.appendChild(wrap);
+  });
+</script>
+
+<script>
+  // capacity slider: how many long stays a team of a given size would catch
+  hfxState.cap = hfxState.cap || 21; hfxState.adm = hfxState.adm || 20;
+  dash.calc('capacity', {
+    title: 'Planning capacity: long stays caught at each team capacity',
+    description: 'For a team that plans for c of every 100 patients on the morning after post-op day 1 (highest long-stay risk first), the share of all stays over 7 days it would catch, read off the test ROC curve with the test long-stay rate p.',
+    inputs: ['roc', 'headline'],
+    fn: (roc, headline) => {
+      const h = headline.find((r) => r.outcome === 'prolonged_los'); if (!h) return [];
+      const p = +h.events / +h.n;
+      const curve = (m) => roc.filter((r) => r.outcome === 'prolonged_los' && r.model === m)
+        .map((r) => ({ c: +r.tpr * p + +r.fpr * (1 - p), t: +r.tpr })).sort((a, b) => a.c - b.c || a.t - b.t);
+      const at = (pts, c) => { for (let i = 1; i < pts.length; i++) if (pts[i].c >= c) { const a = pts[i - 1], b = pts[i];
+        return a.t + (b.c === a.c ? 0 : (c - a.c) / (b.c - a.c)) * (b.t - a.t); } return pts[pts.length - 1].t; };
+      const M = curve('Our model'), A = curve('Age + Charlson'); if (!M.length || !A.length) return [];
+      const r1 = (v) => Math.round(v * 10) / 10, out = [];
+      for (let k = 5; k <= 60; k++) {
+        const c = k / 100, tm = at(M, c), ta = at(A, c);
+        out.push({ per100: k, caught: r1(tm * 100), caught_ac: r1(ta * 100), caught_random: k, ppv: r1((tm * p / c) * 100), ppv_ac: r1((ta * p / c) * 100),
+          long_per100: r1(tm * p * 100), long_per100_ac: r1(ta * p * 100), rate: r1(p * 100) });
+      }
+      return out;
+    },
+  });
+  dash.draw('cap', (el) => {
+    const d = dash.data('capacity');
+    if (d.status !== 'ok' || !d.data.length) { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const rows = d.data, byK = (k) => rows.find((r) => r.per100 === k) || rows[0];
+    const ctl = document.createElement('div'); ctl.className = 'hfx-controls';
+    const l1 = document.createElement('label'); l1.className = 'muted'; l1.textContent = 'Team can plan for';
+    const sl = document.createElement('input'); sl.type = 'range'; sl.className = 'slider'; sl.min = rows[0].per100; sl.max = rows[rows.length - 1].per100; sl.step = 1; sl.value = hfxState.cap;
+    sl.setAttribute('aria-label', 'Patients the planning team can take on, per 100 hip fracture patients');
+    const kv = document.createElement('b'); kv.className = 'num';
+    const l2 = document.createElement('label'); l2.className = 'muted'; l2.textContent = 'Hip fracture patients a month';
+    const adm = document.createElement('input'); adm.type = 'number'; adm.min = 1; adm.max = 500; adm.value = hfxState.adm; adm.style.width = '64px';
+    adm.setAttribute('aria-label', 'Hip fracture patients a month');
+    const s1 = document.createElement('span'); s1.append(l1, ' ', sl, ' ', kv, ' of every 100');
+    const s2 = document.createElement('span'); s2.append(l2, ' ', adm);
+    hfxState.dsave = hfxState.dsave ?? 1;
+    const l3 = document.createElement('label'); l3.className = 'muted'; l3.textContent = 'Scenario: days saved per long stay caught';
+    const ds = document.createElement('input'); ds.type = 'number'; ds.min = 0; ds.max = 5; ds.step = 0.5; ds.value = hfxState.dsave; ds.style.width = '56px';
+    ds.setAttribute('aria-label', 'Scenario: hospital days saved for each long stay caught by early planning');
+    const s3 = document.createElement('span'); s3.append(l3, ' ', ds);
+    ctl.append(s1, s2, s3); el.appendChild(ctl);
+    const ro = document.createElement('div'); ro.className = 'hfx-capro'; el.appendChild(ro);
+    const W = Math.max(300, el.clientWidth), Hh = 230, m = { l: 44, r: W < 560 ? 12 : 120, t: 10, b: 36 };
+    const x = d3.scaleLinear().domain([rows[0].per100, rows[rows.length - 1].per100]).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, 100]).range([Hh - m.b, m.t]);
+    const svg = H.svg(el, W, Hh, 'Share of long stays caught against how many patients the team plans for, for our model, age + Charlson and random picking');
+    svg.append('g').attr('transform', `translate(0,${Hh - m.b})`).call(d3.axisBottom(x).ticks(6)).call(H.axis);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => v + '%')).call(H.axis);
+    svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', Hh - 3).attr('text-anchor', 'middle').text('Patients planned for, per 100');
+    svg.append('text').attr('transform', `translate(10,${(Hh - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Long stays caught');
+    const ser = [['caught', H.color(0), 'Our model', 2.4], ['caught_ac', 'var(--cds-chart-muted)', 'Age + Charlson', 1.8], ['caught_random', 'var(--cds-chart-reference)', 'Random', 1.2]];
+    ser.forEach(([f, c, nm, w]) => {
+      svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(r.per100)).y((r) => y(r[f]))).style('fill', 'none').style('stroke', c).style('stroke-width', w)
+        .style('stroke-dasharray', f === 'caught_random' ? '4 3' : null);
+      if (W >= 560) { const last = rows[rows.length - 1];
+        svg.append('text').attr('x', W - m.r + 6).attr('y', y(last[f]) + 4).style('fill', f === 'caught' ? H.color(0) : 'var(--cds-text-secondary)').text(nm); }
+    });
+    const mark = svg.append('line').attr('y1', m.t).attr('y2', Hh - m.b).style('stroke', 'var(--color-fg)').style('stroke-dasharray', '2 3');
+    const dot = svg.append('circle').attr('r', 5).style('fill', H.color(0));
+    const b = (txt, k, f) => { const e = document.createElement('b'); e.className = 'num'; e.textContent = txt;
+      if (f) { e.dataset.source = 'capacity'; e.dataset.field = f; e.dataset.where = `per100=${k}`; } return e; };
+    const line = (...parts) => { const p = document.createElement('p'); p.append(...parts); return p; };
+    const one = (v) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10).toString();
+    const update = () => {
+      const k = +sl.value, r = byK(k), A = Math.max(1, +adm.value || 20); hfxState.cap = k; hfxState.adm = A;
+      kv.textContent = k; mark.attr('x1', x(k)).attr('x2', x(k)); dot.attr('cx', x(k)).attr('cy', y(r.caught));
+      ro.replaceChildren(
+        line('Catches ', b(`${Math.round(r.caught)}%`, k, 'caught'), ' of long stays — age + Charlson would catch ', b(`${Math.round(r.caught_ac)}%`, k, 'caught_ac'),
+          ', picking at random ', b(`${k}%`, k, 'caught_random'), '.'),
+        line('Of the patients picked, ', b(`${Math.round(r.ppv)}%`, k, 'ppv'), ' truly stay longer than 7 days (age + Charlson ', b(`${Math.round(r.ppv_ac)}%`, k, 'ppv_ac'), ').'),
+        line(`With ${A} hip fracture patients a month: plan for about `, b(one(A * k / 100)), ', catching about ', b(one(A * r.long_per100 / 100)),
+          ' of the ', b(one(A * r.rate / 100)), ' who will stay long (age + Charlson: ', b(one(A * r.long_per100_ac / 100)), ').'));
+      const X = Math.max(0, Math.min(5, +ds.value || 0)); hfxState.dsave = X;
+      const bd = A * r.long_per100 / 100 * X, bdac = A * r.long_per100_ac / 100 * X;
+      const sc = line('Scenario: if early planning saved ', b(String(X)), ` day${X === 1 ? '' : 's'} for each long stay caught, that is about `, b(one(bd)),
+        ' bed-days a month, or about ', b(one(bd * 12)), ' a year (picking by age + Charlson: ', b(one(bdac)), ' a month). ');
+      sc.append(Object.assign(document.createElement('span'), { className: 'muted', textContent: 'An assumption to explore, not a measured effect: the days saved by early planning have not been tested.' }));
+      ro.appendChild(sc);
+    };
+    sl.addEventListener('input', update); adm.addEventListener('input', update); ds.addEventListener('input', update); update();
+  });
+</script>
+
+<script>
+  // headline sentence and tiles
+  const hl = (field, key, fmt) => (el) => {
+    const d = dash.data('headline');
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    const r = d.data.find((x) => x.outcome === key);
+    el.textContent = r ? fmt(r[field]) : '—';
+  };
+  dash.draw('t_m30', hl('auroc', 'mort_30d', H.f3));
+  dash.draw('t_m30g', hl('gain_vs_nhfs', 'mort_30d', H.sgn));
+  dash.draw('t_m1y', hl('auroc', 'mort_1y', H.f3));
+  dash.draw('t_los', hl('auroc', 'prolonged_los', H.f3));
+  dash.draw('t_rd', hl('auroc', 'readmit_30d', H.f3));
+
+  dash.draw('tiles', (el) => {
+    const d = dash.data('headline');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    d.data.forEach((r) => {
+      const card = document.createElement('div'); card.className = 'hfx-card hfx-tile'; card.id = 'tile-' + r.outcome;
+      const mk = (tag, cls, field, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
+      const t = mk('div', 'muted', 'label', r.label);
+      const big = mk('div', 'big', 'auroc', H.f3(r.auroc));
+      const ci = document.createElement('div'); ci.className = 'muted';
+      ci.append('AUROC, 95% CI ', mk('span', 'num', 'auroc_lo', H.f3(r.auroc_lo)), '–', mk('span', 'num', 'auroc_hi', H.f3(r.auroc_hi)));
+      const row = (label, field, fmt, color) => { const rw = document.createElement('div'); rw.className = 'row';
+        const s = document.createElement('span'); s.textContent = label; const b = mk('b', '', field, fmt(r[field]));
+        if (color) b.style.color = color; rw.append(s, b); return rw; };
+      const nh = +r.gain_vs_nhfs_lo > 0 ? 'var(--color-ok)' : null;
+      const ac = +r.gain_vs_agecharlson_lo > 0 ? 'var(--color-ok)' : (+r.gain_vs_agecharlson_hi < 0 ? 'var(--color-bad)' : null);
+      card.append(t, big, ci,
+        row('vs NHFS score', 'gain_vs_nhfs', H.sgn, nh),
+        row('vs age + Charlson', 'gain_vs_agecharlson', H.sgn, ac),
+        row('Observed ÷ expected', 'oe', (v) => (+v).toFixed(2)),
+        row('Test patients / events', 'n', (v) => `${v}`));
+      if (r.compact_auroc) card.append(row('Compact 25-predictor model', 'compact_auroc', H.f3));
+      el.appendChild(card);
+    });
+  });
+</script>
+
+<script>
+  // one comparison chart: our model vs scores in use vs published models
+  hfxState.cmpo = hfxState.cmpo || 'death';
+  document.querySelectorAll('#hfx-cmpo').forEach((sel) => {
+    const note = () => document.querySelectorAll('#cmp-stay-note').forEach((n) => { n.hidden = hfxState.cmpo !== 'stay'; });
+    sel.value = hfxState.cmpo; note();
+    sel.addEventListener('change', () => { hfxState.cmpo = sel.value; note(); dash.draw('cmpall'); });
+  });
+  dash.draw('cmpall', (el) => {
+    const d = dash.data('compare');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const which = hfxState.cmpo || 'death';
+    const rows = d.data.filter((r) => (r.outcome || 'death') === which)
+      .map((r) => ({ ...r, row: +r.row, auroc: +r.auroc, lo: H.n(r.lo), hi: H.n(r.hi) })).sort((a, b) => a.row - b.row);
+    const sections = [...new Set(rows.map((r) => r.section))];
+    const W = Math.max(300, el.clientWidth), narrow = W < 640;
+    const labW = narrow ? 0 : Math.min(360, W * 0.46), rh = narrow ? 46 : 36, sh = 28, top = 6;
+    const maxCh = Math.max(40, Math.floor((W - 10) / 5.4));
+    const wrap = (s) => String(s || '').split('|').filter(Boolean).flatMap((part) => {
+      const out = []; let cur = '';
+      part.trim().split(' ').forEach((wd) => { if ((cur + ' ' + wd).trim().length > maxCh) { out.push(cur.trim()); cur = wd; } else cur += ' ' + wd; });
+      if (cur.trim()) out.push(cur.trim()); return out; });
+    rows.forEach((r) => { r.whyLines = wrap(r.why); r.hon = H.n(r.honest); });
+    const extra = (r) => (r.whyLines.length ? r.whyLines.length * 12 + (narrow ? 14 : 10) : 0);
+    const Hh = top + sections.length * sh + rows.reduce((s, r) => s + rh + extra(r), 0) + 30;
+    const x = d3.scaleLinear().domain([0.5, 1.0]).range([labW + 10, W - 50]);
+    const svg = H.svg(el, W, Hh, `Accuracy (AUROC) of this project against scores in use and published hip fracture models for ${which === 'stay' ? 'long hospital stay' : 'death'}, grouped by how each was tested`);
+    svg.append('g').attr('transform', `translate(0,${Hh - 24})`).call(d3.axisBottom(x).ticks(7).tickFormat(d3.format('.2f'))).call(H.axis);
+    svg.append('g').attr('transform', `translate(0,${Hh - 24})`).call(d3.axisBottom(x).ticks(7).tickSize(-(Hh - 24 - top))).call(H.grid);
+    const tip = H.tip(el);
+    let y = top;
+    sections.forEach((s) => {
+      y += sh;
+      svg.append('text').attr('x', 0).attr('y', y - 9).style('font-size', '12px').style('font-weight', 600).style('fill', 'var(--color-fg)').text(s);
+      rows.filter((r) => r.section === s).forEach((r) => {
+        const cy = y + (narrow ? 30 : rh / 2);
+        const ours = s === 'This project', caution = /caution/i.test(s);
+        const col = ours ? H.color(0) : caution ? 'var(--color-warn)' : 'var(--color-fg)';
+        const lab = `${r.model} · ${r.horizon}${r.ref ? ` [${r.ref}]` : ''}`;
+        svg.append('text').attr('class', 'lbl').attr('x', narrow ? 0 : 8).attr('y', narrow ? cy - 16 : cy - 2).style('font-weight', ours ? 600 : 400).text(lab);
+        svg.append('text').attr('x', narrow ? 0 : 8).attr('y', narrow ? cy - 4 : cy + 11).style('font-size', '10px').text(r.design);
+        if (r.lo !== null && r.hi !== null) svg.append('line').attr('x1', x(r.lo)).attr('x2', x(r.hi)).attr('y1', cy).attr('y2', cy).style('stroke', col).style('stroke-width', 2).style('opacity', 0.7);
+        svg.append('circle').attr('cx', x(r.auroc)).attr('cy', cy).attr('r', ours ? 6.5 : 5).style('fill', col)
+          .on('mousemove', (e) => tip.show(e, [lab, `AUROC ${r.auroc.toFixed(3)}${r.lo !== null ? ` (${r.lo.toFixed(3)}–${r.hi.toFixed(3)})` : ''}`, r.design]))
+          .on('mouseleave', () => tip.hide());
+        svg.append('text').attr('x', x(r.hi !== null ? r.hi : r.auroc) + 8).attr('y', cy + 4).style('fill', ours ? col : 'var(--cds-text-secondary)').style('font-weight', ours ? 600 : 400).text(r.auroc.toFixed(3));
+        if (r.hon !== null) {
+          svg.append('line').attr('x1', x(r.hon) + 5).attr('x2', x(r.auroc) - 6).attr('y1', cy).attr('y2', cy)
+            .style('stroke', 'var(--color-warn)').style('stroke-dasharray', '3 3').style('stroke-width', 1.5);
+          svg.append('circle').attr('cx', x(r.hon)).attr('cy', cy).attr('r', 5).style('fill', 'var(--color-panel)')
+            .style('stroke', 'var(--color-fg)').style('stroke-width', 2)
+            .on('mousemove', (e) => tip.show(e, [`${r.model}`, `${r.honest_label}: ${r.hon.toFixed(3)}`, `As published: ${r.auroc.toFixed(3)}`]))
+            .on('mouseleave', () => tip.hide());
+          svg.append('text').attr('x', x(r.hon)).attr('y', cy + 17).attr('text-anchor', 'middle').style('font-size', '10px').style('fill', 'var(--color-fg)').text(r.hon.toFixed(3));
+        }
+        r.whyLines.forEach((ln, j) => {
+          svg.append('text').attr('x', narrow ? 0 : 8).attr('y', cy + (narrow ? 30 : 26) + j * 12).style('font-size', '10px')
+            .style('fill', j === 0 ? 'var(--color-fg)' : 'var(--cds-text-secondary)').text(ln);
+        });
+        y += rh + extra(r);
+      });
+    });
+  });
+</script>
+
+<script>
+  // external validation at UC Irvine
+  dash.draw('ext', (el) => {
+    const d = dash.data('external');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const rows = d.data.map((r) => ({ ...r, row: +r.row, auroc: +r.auroc, lo: +r.lo, hi: +r.hi, pred: H.n(r.pred), obs: H.n(r.obs) })).sort((a, b) => a.row - b.row);
+    const W = Math.max(300, el.clientWidth), narrow = W < 640;
+    const labW = narrow ? 0 : Math.min(300, W * 0.36), rightW = narrow ? 0 : 170, rh = narrow ? 62 : 46, y0 = 24;
+    const Hh = y0 + rows.length * rh + 30;
+    const x = d3.scaleLinear().domain([0.5, 0.9]).range([labW + 10, W - rightW - 30]);
+    const svg = H.svg(el, W, Hh, 'Accuracy (AUROC) and calibration of the long-stay model at UC Irvine, against the Boston test and a simple score');
+    svg.append('g').attr('transform', `translate(0,${Hh - 24})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.2f'))).call(H.axis);
+    svg.append('g').attr('transform', `translate(0,${Hh - 24})`).call(d3.axisBottom(x).ticks(5).tickSize(-(Hh - 24 - y0 + 6))).call(H.grid);
+    const ref = rows.find((r) => r.kind === 'ref');
+    if (ref) svg.append('line').attr('x1', x(ref.auroc)).attr('x2', x(ref.auroc)).attr('y1', y0 - 6).attr('y2', Hh - 24)
+      .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '4 3');
+    if (!narrow) svg.append('text').attr('x', W - rightW + 10).attr('y', 12).style('font-size', '11px').style('fill', 'var(--cds-text-secondary)').text('Predicted vs actual long stays');
+    const sty = { ref: ['var(--color-fg)', 1, true], ours: [H.color(0), 1, true], ours2: [H.color(0), 0.55, true], comp: ['var(--cds-chart-muted)', 1, true], first: ['var(--cds-chart-muted)', 1, false] };
+    const tip = H.tip(el);
+    rows.forEach((r, i) => {
+      const [col, op, filled] = sty[r.kind] || sty.comp;
+      const cy = y0 + i * rh + (narrow ? 36 : rh / 2);
+      svg.append('text').attr('class', 'lbl').attr('x', 0).attr('y', narrow ? cy - 20 : cy - 3).style('font-weight', r.kind === 'ours' ? 600 : 400).text(r.model);
+      svg.append('text').attr('x', 0).attr('y', narrow ? cy - 8 : cy + 11).style('font-size', '10px').text(r.short);
+      svg.append('line').attr('x1', x(r.lo)).attr('x2', x(r.hi)).attr('y1', cy).attr('y2', cy).style('stroke', col).style('opacity', op).style('stroke-width', 2);
+      svg.append('circle').attr('cx', x(r.auroc)).attr('cy', cy).attr('r', r.kind === 'ours' ? 6.5 : 5)
+        .style('fill', filled ? col : 'var(--color-panel)').style('stroke', col).style('stroke-width', filled ? 0 : 2).style('opacity', op)
+        .on('mousemove', (e) => tip.show(e, [`${r.model} · ${r.site}`, `AUROC ${r.auroc.toFixed(3)} (${r.lo.toFixed(3)}–${r.hi.toFixed(3)})`, `O/E ${(+r.oe).toFixed(2)} · calibration slope ${(+r.slope).toFixed(2)}`, r.note]))
+        .on('mouseleave', () => tip.hide());
+      svg.append('text').attr('x', x(r.hi) + 8).attr('y', cy + 4).style('fill', r.kind === 'ours' ? H.color(0) : 'var(--cds-text-secondary)').style('font-weight', r.kind === 'ours' ? 600 : 400).text(r.auroc.toFixed(3));
+      const rx = narrow ? 0 : W - rightW + 10, ry = narrow ? cy + 20 : cy - 3;
+      const cal = svg.append('text').attr('x', rx).attr('y', ry).style('font-size', narrow ? '10px' : '11px').style('fill', 'var(--color-fg)');
+      if (r.pred !== null) {
+        cal.append('tspan').text(`${r.pred.toFixed(1)}%`);
+        cal.append('tspan').text(' vs ');
+        cal.append('tspan').text(`${r.obs.toFixed(1)}%`);
+        if (narrow) cal.append('tspan').text(`  ·  O/E ${(+r.oe).toFixed(2)}, slope ${(+r.slope).toFixed(2)}`);
+      } else if (narrow) cal.text(`O/E ${(+r.oe).toFixed(2)}, slope ${(+r.slope).toFixed(2)}`);
+      if (!narrow) svg.append('text').attr('x', rx).attr('y', ry + 14).style('font-size', '10px')
+        .style('fill', Math.abs(+r.oe - 1) <= 0.1 && +r.slope >= 0.7 ? 'var(--color-ok)' : (+r.slope < 0.5 ? 'var(--color-bad)' : 'var(--cds-text-secondary)'))
+        .text(`O/E ${(+r.oe).toFixed(2)} · slope ${(+r.slope).toFixed(2)}`);
+    });
+  });
+</script>
+
+<script>
+  // ROC + calibration
+  dash.draw('roc', (el) => {
+    const d = dash.data('roc');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const k = hfxState.outcome, rows = d.data.filter((r) => r.outcome === k);
+    const S = Math.min(Math.max(260, el.clientWidth), 420), m = { l: 40, r: 10, t: 10, b: 36 };
+    const x = d3.scaleLinear().domain([0, 1]).range([m.l, S - m.r]), y = d3.scaleLinear().domain([0, 1]).range([S - m.b, m.t]);
+    const svg = H.svg(el, S, S, `ROC curve of our model for ${H.name[k]}`).attr('width', S).style('max-width', '100%');
+    svg.append('g').attr('transform', `translate(0,${S - m.b})`).call(d3.axisBottom(x).ticks(5)).call(H.axis);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5)).call(H.axis);
+    svg.append('text').attr('x', (m.l + S) / 2).attr('y', S - 4).attr('text-anchor', 'middle').text('1 − specificity');
+    svg.append('text').attr('transform', `translate(10,${S / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Sensitivity');
+    svg.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(1)).attr('y2', y(1)).style('stroke', 'var(--cds-chart-grid)');
+    const line = d3.line().x((r) => x(+r.fpr)).y((r) => y(+r.tpr));
+    const ours = rows.filter((r) => r.model === 'Our model');
+    svg.append('path').datum(ours).attr('d', line).style('fill', 'none').style('stroke', H.color(0)).style('stroke-width', 2.2);
+    const tip = H.tip(el);
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', S - m.l - m.r).attr('height', S - m.t - m.b).style('fill', 'transparent')
+      .on('mousemove', (e) => { const [px] = d3.pointer(e); const fx = x.invert(px);
+        const r = ours.reduce((a, b) => (Math.abs(+b.fpr - fx) < Math.abs(+a.fpr - fx) ? b : a), ours[0]);
+        if (r) tip.show(e, [`False-positive rate ${(+r.fpr).toFixed(2)}`, `Sensitivity ${(+r.tpr).toFixed(2)} (our model)`]); })
+      .on('mouseleave', () => tip.hide());
+  });
+
+  dash.draw('cal', (el) => {
+    const d = dash.data('calibration');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const k = hfxState.outcome, rows = d.data.filter((r) => r.outcome === k).map((r) => ({ ...r, pred: +r.pred, obs: +r.obs, lo: +r.lo, hi: +r.hi }));
+    const S = Math.min(Math.max(260, el.clientWidth), 420), m = { l: 44, r: 10, t: 10, b: 36 };
+    const top = Math.min(1, Math.ceil(d3.max(rows, (r) => Math.max(r.hi, r.pred)) * 10 + 0.5) / 10);
+    const x = d3.scaleLinear().domain([0, top]).range([m.l, S - m.r]), y = d3.scaleLinear().domain([0, top]).range([S - m.b, m.t]);
+    const svg = H.svg(el, S, S, `Calibration for ${H.name[k]}: observed against predicted risk by tenth`).attr('width', S).style('max-width', '100%');
+    svg.append('g').attr('transform', `translate(0,${S - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0%'))).call(H.axis);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%'))).call(H.axis);
+    svg.append('text').attr('x', (m.l + S) / 2).attr('y', S - 4).attr('text-anchor', 'middle').text('Predicted risk');
+    svg.append('text').attr('transform', `translate(10,${S / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Observed');
+    svg.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(top)).attr('y2', y(top)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '4 3');
+    const tip = H.tip(el);
+    rows.forEach((r) => {
+      const g = svg.append('g');
+      g.append('line').attr('x1', x(r.pred)).attr('x2', x(r.pred)).attr('y1', y(r.lo)).attr('y2', y(r.hi)).style('stroke', H.color(0)).style('opacity', 0.6);
+      g.append('circle').attr('cx', x(r.pred)).attr('cy', y(r.obs)).attr('r', 4.5).style('fill', H.color(0))
+        .on('mousemove', (e) => tip.show(e, [`${String(r.tenths || r.decile).includes('–') ? 'Tenths ' : 'Tenth '}${r.tenths || r.decile} of predicted risk (n = ${r.n})`, `Predicted ${(r.pred * 100).toFixed(1)}%`, `Observed ${(r.obs * 100).toFixed(1)}% (${(r.lo * 100).toFixed(1)}–${(r.hi * 100).toFixed(1)}%)`]))
+        .on('mouseleave', () => tip.hide());
+    });
+  });
+</script>
+
+<script>
+  // decision curve with threshold slider
+  dash.draw('dca', (el) => {
+    const d = dash.data('dca');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const k = hfxState.outcome;
+    const rows = d.data.filter((r) => r.outcome === k).map((r) => ({ raw: r, t: +r.threshold, m: +r.model, lo: +r.model_lo, hi: +r.model_hi, all: +r.treat_all }));
+    if (!rows.length) return;
+    const defaults = { mort_30d: 0.1, mort_1y: 0.3, prolonged_los: 0.2, readmit_30d: 0.11 };
+    let i0 = rows.findIndex((r) => Math.abs(r.t - (hfxState.thr[k] ?? defaults[k])) < 1e-9); if (i0 < 0) i0 = 0;
+    const ctl = document.createElement('div'); ctl.className = 'hfx-controls';
+    const lab = document.createElement('label'); lab.className = 'muted'; lab.textContent = 'Threshold';
+    const sl = document.createElement('input'); sl.type = 'range'; sl.className = 'slider'; sl.min = 0; sl.max = rows.length - 1; sl.step = 1; sl.value = i0;
+    sl.setAttribute('aria-label', 'Risk threshold');
+    ctl.append(lab, sl); el.appendChild(ctl);
+    const ro = document.createElement('div'); ro.className = 'readout'; el.appendChild(ro);
+    const W = Math.max(300, el.clientWidth), Hh = 260, m = { l: 48, r: 12, t: 10, b: 34 };
+    const x = d3.scaleLinear().domain(d3.extent(rows, (r) => r.t)).range([m.l, W - m.r]);
+    const ymax = d3.max(rows, (r) => Math.max(r.hi, r.all)) * 1.08, ymin = -ymax * 0.25;
+    const y = d3.scaleLinear().domain([ymin, ymax]).range([Hh - m.b, m.t]);
+    const svg = H.svg(el, W, Hh, `Decision curve for ${H.name[k]}: net benefit of our model and of treating everyone`);
+    svg.append('g').attr('transform', `translate(0,${Hh - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(d3.format('.0%'))).call(H.axis);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5)).call(H.axis);
+    svg.append('text').attr('x', (m.l + W) / 2).attr('y', Hh - 2).attr('text-anchor', 'middle').text('Risk threshold for acting');
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
+    const clip = (v) => Math.max(ymin, v);
+    svg.append('path').datum(rows).attr('d', d3.area().x((r) => x(r.t)).y0((r) => y(clip(r.lo))).y1((r) => y(clip(r.hi))))
+      .style('fill', H.color(0)).style('opacity', 0.15);
+    const ln = (acc) => d3.line().x((r) => x(r.t)).y((r) => y(clip(acc(r))));
+    svg.append('path').datum(rows).attr('d', ln((r) => r.all)).style('fill', 'none').style('stroke', 'var(--cds-chart-reference)');
+    svg.append('path').datum(rows).attr('d', ln((r) => r.m)).style('fill', 'none').style('stroke', H.color(0)).style('stroke-width', 2.2);
+    const mark = svg.append('line').attr('y1', m.t).attr('y2', Hh - m.b).style('stroke', 'var(--color-fg)').style('stroke-dasharray', '2 3');
+    const item = (label, v) => { const s = document.createElement('span'); s.append(label + ' ');
+      const b = document.createElement('b'); b.textContent = v; s.appendChild(b); return s; };
+    const update = (i) => {
+      const r = rows[i]; hfxState.thr[k] = r.t; mark.attr('x1', x(r.t)).attr('x2', x(r.t));
+      ro.replaceChildren(item('At', (r.t * 100).toFixed(0) + '%'), item('our model', r.m.toFixed(4)), item('treat all', r.all.toFixed(4)));
+    };
+    sl.addEventListener('input', () => update(+sl.value));
+    update(i0);
+    const tip = H.tip(el);
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', Hh - m.t - m.b).style('fill', 'transparent')
+      .on('mousemove', (e) => { const [px] = d3.pointer(e); const t = x.invert(px);
+        const i = d3.minIndex(rows, (r) => Math.abs(r.t - t)); const r = rows[i];
+        tip.show(e, [`Threshold ${(r.t * 100).toFixed(0)}%`, `Our model ${r.m.toFixed(4)} (${r.lo.toFixed(4)} to ${r.hi.toFixed(4)})`, `Treat all ${r.all.toFixed(4)}`]); })
+      .on('click', (e) => { const [px] = d3.pointer(e); const i = d3.minIndex(rows, (r) => Math.abs(r.t - x.invert(px))); sl.value = i; update(i); })
+      .on('mouseleave', () => tip.hide());
+  });
+</script>
+
+<script>
+  // tables for the chosen outcome
+  const cell = (text, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text; return td; };
+  dash.draw('thr', (el) => {
+    const d = dash.data('thresholds'); el.replaceChildren();
+    if (d.status !== 'ok') return;
+    d.data.filter((r) => r.outcome_key === hfxState.outcome).forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.append(cell(r.flag), cell((+r.threshold * 100).toFixed(1) + '%', 'n'), cell(r.flagged, 'n'), cell(r.sensitivity, 'n'), cell(r.specificity, 'n'), cell(r.PPV, 'n'), cell(r.NPV, 'n'));
+      el.appendChild(tr);
+    });
+  });
+  dash.draw('work', (el) => {
+    const d = dash.data('workload'); el.replaceChildren();
+    if (d.status !== 'ok') return;
+    d.data.forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.append(cell(r.threshold), cell(r.flagged_per_100, 'n'), cell(r.long_caught, 'n'), cell(r.flagged_truly_long, 'n'),
+        cell(`${(+r.days_left).toFixed(1)} (${r.days_left_iqr})`, 'n'));
+      el.appendChild(tr);
+    });
+  });
+  dash.draw('rob', (el) => {
+    const d = dash.data('robustness'); el.replaceChildren();
+    if (d.status !== 'ok') return;
+    d.data.forEach((r) => {
+      const tr = document.createElement('tr');
+      const dl = cell(r.delta === null || r.delta === '' ? '—' : H.sgn(r.delta), 'n');
+      tr.append(cell(r.check), cell(H.name[r.outcome] || r.outcome), cell(H.f3(r.result_auroc), 'n'),
+        cell(r.reference_auroc ? H.f3(r.reference_auroc) : '—', 'n'), dl, cell(r.note || ''));
+      el.appendChild(tr);
+    });
+  });
+</script>
+
+<script>
+  // subgroup forest for the chosen outcome
+  dash.draw('sub', (el) => {
+    const d = dash.data('subgroups');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const rows = d.data.filter((r) => r.outcome_key === hfxState.outcome);
+    const W = Math.max(300, el.clientWidth), narrow = W < 560, labW = narrow ? 150 : 250, rh = 24, top = 10;
+    const Hh = top + rows.length * rh + 34;
+    const lows = rows.map((r) => H.n(r['AUROC lo'])).filter((v) => v !== null);
+    const xmin = Math.min(0.5, Math.floor((d3.min(lows) ?? 0.5) * 20) / 20);
+    const x = d3.scaleLinear().domain([xmin, 1]).range([labW, W - (narrow ? 50 : 90)]);
+    const svg = H.svg(el, W, Hh, `Subgroup AUROC for ${H.name[hfxState.outcome]}`);
+    svg.append('g').attr('transform', `translate(0,${Hh - 24})`).call(d3.axisBottom(x).ticks(5)).call(H.axis);
+    const all = rows.find((r) => r.grouping === 'Overall');
+    if (all) svg.append('line').attr('x1', x(+all.AUROC)).attr('x2', x(+all.AUROC)).attr('y1', top).attr('y2', Hh - 24)
+      .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '4 3');
+    if (!narrow) svg.append('text').attr('x', W).attr('y', top + 4).attr('text-anchor', 'end').text('O/E');
+    const tip = H.tip(el);
+    rows.forEach((r, i) => {
+      const cy = top + i * rh + rh / 2 + 6, a = H.n(r.AUROC);
+      const nTxt = r.n === null || r.n === '' ? '<11' : r.n;
+      svg.append('text').attr('class', 'lbl').attr('x', 0).attr('y', cy + 4).style('font-size', narrow ? '10px' : '11px')
+        .text(`${r.grouping === 'Overall' ? 'All patients' : r.grouping + ': ' + r.group} (${nTxt})`);
+      const g = svg.append('g');
+      if (a === null) { svg.append('text').attr('x', labW + 4).attr('y', cy + 4).style('font-size', '10px').text('not estimated (too few events)'); }
+      else {
+        g.append('line').attr('x1', x(+r['AUROC lo'])).attr('x2', x(+r['AUROC hi'])).attr('y1', cy).attr('y2', cy).style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 2);
+        g.append('circle').attr('cx', x(a)).attr('cy', cy).attr('r', 4).style('fill', r.grouping === 'Overall' ? H.color(0) : 'var(--color-fg)')
+          .on('mousemove', (e) => tip.show(e, [`${r.grouping}: ${r.group}`, `AUROC ${a.toFixed(3)} (${(+r['AUROC lo']).toFixed(3)}–${(+r['AUROC hi']).toFixed(3)})`, `O/E ${(+r['O/E']).toFixed(2)} · n ${nTxt}`]))
+          .on('mouseleave', () => tip.hide());
+      }
+      if (!narrow) {
+        const oe = +r['O/E'];
+        svg.append('text').attr('x', W).attr('y', cy + 4).attr('text-anchor', 'end')
+          .style('fill', (+r['O/E lo'] > 1 || +r['O/E hi'] < 1) ? 'var(--color-warn)' : 'var(--cds-text-secondary)').text(oe.toFixed(2));
+      }
+    });
+  });
+</script>
+
+<script>
+  // accuracy by prediction time
+  dash.draw('time', (el) => {
+    const d = dash.data('timecourse');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const times = ['Admission + 24 h', 'End of post-op day 1', 'End of post-op day 2'];
+    const keys = ['mort_30d', 'mort_1y', 'prolonged_los'];
+    const pts = d.data.filter((r) => times.includes(r.time));
+    const W = Math.max(300, el.clientWidth), Hh = 280, m = { l: 46, r: W < 560 ? 16 : 190, t: 12, b: 40 };
+    const x = d3.scalePoint().domain(times).range([m.l + 30, W - m.r - 30]);
+    const y = d3.scaleLinear().domain([0.62, 0.88]).range([Hh - m.b, m.t]);
+    const svg = H.svg(el, W, Hh, 'AUROC at admission plus 24 hours, end of post-op day 1 and end of post-op day 2 for three outcomes');
+    svg.append('g').attr('transform', `translate(0,${Hh - m.b})`).call(d3.axisBottom(x).tickFormat((t) => (W < 560 ? t.replace('End of post-op ', 'PO ').replace('Admission + ', 'Adm + ') : t))).call(H.axis);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5)).call(H.axis);
+    svg.append('text').attr('transform', `translate(10,${Hh / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Test AUROC');
+    const tip = H.tip(el);
+    const lastY = {}, labY = {};
+    keys.forEach((k) => { const r = pts.find((p) => p.outcome === k && p.time === times[2]); lastY[k] = r ? y(+r.auroc) + 4 : 0; });
+    let prevY = -1e9;
+    [...keys].sort((a, b) => lastY[a] - lastY[b]).forEach((k) => { labY[k] = Math.max(lastY[k], prevY + 16); prevY = labY[k]; });
+    keys.forEach((k, ki) => {
+      const rr = times.map((t) => pts.find((r) => r.outcome === k && r.time === t)).filter(Boolean);
+      const off = (ki - 1) * 8, col = H.color(ki);
+      svg.append('path').datum(rr).attr('d', d3.line().x((r) => x(r.time) + off).y((r) => y(+r.auroc))).style('fill', 'none').style('stroke', col).style('stroke-width', 2);
+      rr.forEach((r) => {
+        const g = svg.append('g');
+        g.append('line').attr('x1', x(r.time) + off).attr('x2', x(r.time) + off).attr('y1', y(+r.lo)).attr('y2', y(+r.hi)).style('stroke', col).style('opacity', 0.5);
+        g.append('circle').attr('cx', x(r.time) + off).attr('cy', y(+r.auroc)).attr('r', 4.5).style('fill', col)
+          .on('mousemove', (e) => tip.show(e, [`${H.name[k]} · ${r.time}`, `AUROC ${(+r.auroc).toFixed(3)} (${(+r.lo).toFixed(3)}–${(+r.hi).toFixed(3)})`, `n = ${r.n}`]))
+          .on('mouseleave', () => tip.hide());
+      });
+      const dl = d.data.find((r) => r.outcome === k && r.time.startsWith('Δ'));
+      if (dl && W >= 560) {
+        const tx = svg.append('text').attr('x', W - m.r + 6).attr('y', labY[k]).style('fill', col);
+        tx.append('tspan').text(`${H.name[k]}: `);
+        tx.append('tspan').text(`${(+dl.auroc >= 0 ? '+' : '')}${(+dl.auroc).toFixed(3)}`);
+        tx.append('tspan').text(` vs 24 h (p ${+dl.p < 0.001 ? '< 0.001' : '= ' + (+dl.p).toFixed(3)})`);
+      }
+    });
+  });
+</script>
+
+<script>
+  // rolling validation
+  const ROLL = [['mort_30d', 0], ['mort_1y_compact', 1], ['prolonged_los', 2], ['readmit_30d', 3]];
+  const rollChart = (field, label, ref) => (el) => {
+    const d = dash.data('rolling');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const per = [...new Set(d.data.map((r) => r.tested_on))].sort();
+    const W = Math.max(280, el.clientWidth), Hh = 240, m = { l: 40, r: 12, t: 10, b: 46 };
+    const x = d3.scalePoint().domain(per).range([m.l + 24, W - m.r - 24]);
+    const vals = d.data.map((r) => +r[field]);
+    const y = d3.scaleLinear().domain([Math.min(d3.min(vals), ref ?? 1) - 0.03, Math.max(d3.max(vals), ref ?? 0) + 0.03]).nice().range([Hh - m.b, m.t]);
+    const svg = H.svg(el, W, Hh, `${label} by period, model trained on all earlier periods`);
+    const share = (p) => { const r = d.data.find((z) => z.tested_on === p); return r ? `${Math.round(+r.transferred_in_pct)}% transfers` : ''; };
+    svg.append('g').attr('transform', `translate(0,${Hh - m.b})`).call(d3.axisBottom(x).tickFormat((p) => p.replace(' - ', '–'))).call(H.axis);
+    per.forEach((p) => svg.append('text').attr('x', x(p)).attr('y', Hh - 8).attr('text-anchor', 'middle').style('font-size', '10px').text(share(p)));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5)).call(H.axis);
+    if (ref !== null) svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(ref)).attr('y2', y(ref)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '4 3');
+    const tip = H.tip(el);
+    ROLL.forEach(([mk, ci]) => {
+      const rr = per.map((p) => d.data.find((r) => r.model === mk && r.tested_on === p)).filter(Boolean);
+      svg.append('path').datum(rr).attr('d', d3.line().x((r) => x(r.tested_on)).y((r) => y(+r[field]))).style('fill', 'none').style('stroke', H.color(ci)).style('stroke-width', 2);
+      rr.forEach((r) => svg.append('circle').attr('cx', x(r.tested_on)).attr('cy', y(+r[field])).attr('r', 4).style('fill', H.color(ci))
+        .on('mousemove', (e) => tip.show(e, [`${H.name[mk.replace('_compact', '')]} · ${r.tested_on}`, `${label} ${(+r[field]).toFixed(field === 'AUROC' ? 3 : 2)}`, `trained on ${r.trained_on}; n ${r.test_n}, events ${r.events}`]))
+        .on('mouseleave', () => tip.hide()));
+    });
+  };
+  dash.draw('roll_auc', rollChart('AUROC', 'AUROC', null));
+  dash.draw('roll_oe', rollChart('O_E', 'Observed ÷ expected', 1));
+</script>
+
+<script>
+  // results at a glance: plain-language scorecard
+  dash.calc('scorecard', {
+    title: 'Results at a glance',
+    inputs: ['headline', 'rolling'],
+    fn: (headline, rolling) => ['mort_30d', 'mort_1y', 'prolonged_los', 'readmit_30d'].map((k) => {
+      const h = headline.find((r) => r.outcome === k); if (!h) return null;
+      const a = +h.auroc, in100 = Math.round(a * 100);
+      const acc = in100 >= 80 ? ['Strong', 'ok'] : in100 >= 75 ? ['Good', 'ok'] : in100 >= 70 ? ['Fair', 'warn'] : ['Weak', 'bad'];
+      const g = +h.gain_vs_nhfs, glo = +h.gain_vs_nhfs_lo;
+      const nh = glo > 0 && g >= 0.05 ? ['Clearly better', 'ok'] : glo > 0 ? ['Slightly better', 'warn'] : ['No clear gain', 'bad'];
+      const oe = +h.oe, dev = Math.abs(oe - 1);
+      const cal = dev <= 0.1 ? ['On target', 'ok'] : dev <= 0.2 ? ['Close', 'warn'] : ['Off: re-anchor before use', 'bad'];
+      const calTxt = oe >= 1 ? `${Math.round((oe - 1) * 100)}% more events than predicted` : `${Math.round((1 - oe) * 100)}% fewer events than predicted`;
+      const rr = rolling.filter((r) => r.model === k).map((r) => +r.AUROC);
+      const lo = rr.length ? Math.round(Math.min(...rr) * 100) : null, hi = rr.length ? Math.round(Math.max(...rr) * 100) : null;
+      const st = lo === null ? ['—', 'warn'] : lo < 70 ? ['Weak in every period', 'bad'] : lo >= in100 - 5 ? ['Stable', 'ok'] : ['Varies', 'warn'];
+      return { outcome: k, label: h.label, in100, acc: acc[0], acc_lvl: acc[1], nhfs_gain: g, nhfs_in100: Math.round(+h.nhfs_auroc * 100),
+        nhfs: nh[0], nhfs_lvl: nh[1], oe, cal: cal[0], cal_lvl: cal[1], cal_txt: calTxt,
+        years: lo === null ? '—' : `${lo}–${hi} in 100 across ${rr.length} periods`, stab: st[0], stab_lvl: st[1],
+        verdict: k === 'readmit_30d' ? 'Not reliable: reported as a negative result' : k === 'prolonged_los' ? 'Checked at a second hospital (UC Irvine): 0.69, predicted rate on target' : 'Ready for testing at other hospitals' };
+    }).filter(Boolean),
+  });
+  dash.draw('score', (el) => {
+    const d = dash.data('scorecard');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const div = (cls, text) => { const e = document.createElement('div'); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    ['Outcome', 'How often it is right', 'Better than the NHFS score?', 'Predicted numbers right?', 'Still works in later years?'].forEach((t) => el.appendChild(div('hd', t)));
+    d.data.forEach((r) => {
+      const pill = (txt, lvl) => div('hfx-pill ' + lvl, txt);
+      const c0 = div(); c0.append(div('oc', r.label), div('sub', r.verdict));
+      const c1 = div(); c1.append(div('big', `${r.in100} in 100`), pill(r.acc, r.acc_lvl));
+      const c2 = div(); c2.append(div('big', `${r.nhfs_gain >= 0 ? '+' : ''}${Math.round(r.nhfs_gain * 100)}`), div('sub', `NHFS: ${r.nhfs_in100} in 100`), pill(r.nhfs, r.nhfs_lvl));
+      const c3 = div(); c3.append(div('big', r.oe.toFixed(2)), div('sub', r.cal_txt), pill(r.cal, r.cal_lvl));
+      const c4 = div(); c4.append(div('sub', r.years), pill(r.stab, r.stab_lvl));
+      [c0, c1, c2, c3, c4].forEach((c) => el.appendChild(c));
+    });
+  });
+</script>
+
+<script>
+  // optimism audit: correct vs shortcut
+  hfxState.opt = hfxState.opt || 'mort_30d';
+  document.querySelectorAll('#hfx-opt').forEach((sel) => {
+    sel.value = hfxState.opt;
+    sel.addEventListener('change', () => { hfxState.opt = sel.value; dash.draw('opt'); });
+  });
+  dash.draw('opt', (el) => {
+    const d = dash.data('optimism');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const k = hfxState.opt;
+    const rows = d.data.filter((r) => r.outcome === k).map((r) => ({ ...r, a: +r.correct, b: +r.with_shortcut, o: +r.order })).sort((p, q) => p.o - q.o);
+    if (!rows.length) return;
+    const W = Math.max(300, el.clientWidth), narrow = W < 600, labW = narrow ? 0 : 300, rh = narrow ? 44 : 32, top = 8;
+    const Hh = top + rows.length * rh + 30;
+    const x = d3.scaleLinear().domain([0.5, 1]).range([labW + 10, W - 50]);
+    const svg = H.svg(el, W, Hh, `AUROC done correctly versus with each shortcut for ${H.name[k]}`);
+    svg.append('g').attr('transform', `translate(0,${Hh - 24})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.2f'))).call(H.axis);
+    svg.append('g').attr('transform', `translate(0,${Hh - 24})`).call(d3.axisBottom(x).ticks(5).tickSize(-(Hh - 24 - top))).call(H.grid);
+    const h = +rows[0].honest_temporal;
+    svg.append('line').attr('x1', x(h)).attr('x2', x(h)).attr('y1', top).attr('y2', Hh - 24).style('stroke', H.color(0)).style('stroke-dasharray', '4 3');
+    const tip = H.tip(el);
+    rows.forEach((r, i) => {
+      const cy = top + i * rh + (narrow ? 30 : rh / 2);
+      const up = r.b - r.a >= 0.02;
+      svg.append('text').attr('class', 'lbl').attr('x', 0).attr('y', narrow ? cy - 14 : cy + 4).text(r.shortcut);
+      svg.append('line').attr('x1', x(r.a)).attr('x2', x(r.b)).attr('y1', cy).attr('y2', cy)
+        .style('stroke', 'var(--color-border-line)').style('stroke-width', 4).style('stroke-linecap', 'round');
+      svg.append('circle').attr('cx', x(r.a)).attr('cy', cy).attr('r', 5).style('fill', 'var(--color-fg)')
+        .on('mousemove', (e) => tip.show(e, [r.shortcut, `Done correctly ${r.a.toFixed(3)}`])).on('mouseleave', () => tip.hide());
+      svg.append('circle').attr('cx', x(r.b)).attr('cy', cy).attr('r', 5.5).style('fill', up ? 'var(--color-bad)' : 'var(--cds-chart-muted)')
+        .on('mousemove', (e) => tip.show(e, [r.shortcut, `With the shortcut ${r.b.toFixed(3)}`, `Change ${(r.b - r.a >= 0 ? '+' : '') + (r.b - r.a).toFixed(3)}`])).on('mouseleave', () => tip.hide());
+      svg.append('text').attr('x', x(Math.max(r.a, r.b)) + 9).attr('y', cy + 4)
+        .style('fill', up ? 'var(--color-bad)' : 'var(--cds-text-secondary)').style('font-weight', up ? 600 : 400)
+        .text((r.b - r.a >= 0 ? '+' : '') + (r.b - r.a).toFixed(2));
+    });
+  });
+</script>
+
+<script>
+  // Tian 2023 and Lei 2024 recipes on our patients
+  dash.draw('papers', (el) => {
+    const d = dash.data('papers');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const rows = d.data.map((r) => ({ ...r, row: +r.row, auroc: +r.auroc, lo: H.n(r.lo), hi: H.n(r.hi) })).sort((a, b) => a.row - b.row);
+    const papers = [...new Set(rows.map((r) => r.paper))];
+    const W = Math.max(300, el.clientWidth), narrow = W < 640;
+    const labW = narrow ? 0 : Math.min(340, W * 0.44), rh = narrow ? 40 : 28, sh = 30, y0 = 4;
+    const Hh = y0 + papers.length * sh + rows.length * rh + 30;
+    const x = d3.scaleLinear().domain([0.5, 1.0]).range([labW + 10, W - 50]);
+    const svg = H.svg(el, W, Hh, 'Tian 2023 and Lei 2024: published accuracy against the same recipes run on our patients');
+    svg.append('g').attr('transform', `translate(0,${Hh - 24})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.2f'))).call(H.axis);
+    svg.append('g').attr('transform', `translate(0,${Hh - 24})`).call(d3.axisBottom(x).ticks(5).tickSize(-(Hh - 24 - y0))).call(H.grid);
+    const col = { correct: 'var(--color-fg)', shortcut: 'var(--color-bad)', published: 'var(--color-warn)' };
+    const tip = H.tip(el);
+    let y = y0;
+    papers.forEach((p) => {
+      y += sh;
+      svg.append('text').attr('x', 0).attr('y', y - 9).style('font-size', '12px').style('font-weight', 600).style('fill', 'var(--color-fg)').text(p);
+      rows.filter((r) => r.paper === p).forEach((r) => {
+        const cy = y + (narrow ? 26 : rh / 2), c = col[r.kind] || 'var(--color-fg)';
+        svg.append('text').attr('class', 'lbl').attr('x', narrow ? 0 : 8).attr('y', narrow ? cy - 12 : cy + 4).style('font-size', '11px').text(r.item);
+        if (r.lo !== null && r.hi !== null) svg.append('line').attr('x1', x(r.lo)).attr('x2', x(r.hi)).attr('y1', cy).attr('y2', cy).style('stroke', c).style('stroke-width', 2).style('opacity', 0.6);
+        const mark = r.kind === 'published'
+          ? svg.append('path').attr('d', d3.symbol(d3.symbolDiamond, 70)()).attr('transform', `translate(${x(r.auroc)},${cy})`).style('fill', c)
+          : svg.append('circle').attr('cx', x(r.auroc)).attr('cy', cy).attr('r', 5).style('fill', c);
+        mark.on('mousemove', (e) => tip.show(e, [r.item, `AUROC ${r.auroc.toFixed(3)}${r.lo !== null ? ` (${r.lo.toFixed(3)}–${r.hi.toFixed(3)})` : ''}`, r.note]))
+          .on('mouseleave', () => tip.hide());
+        const tx = x(r.hi !== null ? r.hi : r.auroc) + 8, right = tx > W - 46;
+        svg.append('text').attr('x', right ? x(r.lo !== null ? r.lo : r.auroc) - 8 : tx).attr('y', cy + 4).attr('text-anchor', right ? 'end' : 'start')
+          .style('fill', c).style('font-weight', r.kind === 'correct' ? 400 : 600).text(r.auroc.toFixed(3));
+        y += rh;
+      });
+    });
+  });
+</script>
+
+<script>
+  // cohort flow
+  dash.draw('flow', (el) => {
+    const d = dash.data('flow');
+    if (d.status !== 'ok') { H.placeholder(el, d); return; }
+    el.replaceChildren();
+    const rows = d.data.map((r) => ({ ...r, n: +r.n })).sort((a, b) => +a.step - +b.step);
+    const W = Math.max(300, el.clientWidth), narrow = W < 560, labW = narrow ? 0 : 280, rh = narrow ? 38 : 26;
+    const Hh = rows.length * rh + 8;
+    const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.n)]).range([0, W - labW - 60]);
+    const svg = H.svg(el, W, Hh, 'Cohort flow from hip fracture admissions to the development and test sets');
+    rows.forEach((r, i) => {
+      const y0 = i * rh + (narrow ? 16 : 4), isTest = /test/i.test(r.stage);
+      svg.append('text').attr('class', 'lbl').attr('x', 0).attr('y', narrow ? y0 - 3 : y0 + 13).text(r.stage);
+      svg.append('rect').attr('x', labW).attr('y', y0).attr('height', narrow ? 14 : 18).attr('width', x(r.n))
+        .style('fill', isTest ? H.color(0) : 'var(--cds-chart-muted)').attr('rx', 2);
+      svg.append('text').attr('x', labW + x(r.n) + 6).attr('y', y0 + (narrow ? 11 : 13)).text(d3.format(',')(r.n));
+    });
+  });
+</script>
+
+</div>
+<footer class="site-foot">
+  <h2>About this dashboard</h2>
+  <p><b>Data.</b> Built on MIMIC-IV v3.1 (PhysioNet, credentialed access), used under the PhysioNet Credentialed Health Data License. This page holds only aggregate results. Counts under 11, and values that would reveal them, are masked. No patient records, no derived patient-level data and no trained models are included. The 24 ward beds and 3 example patients were invented from hand-written clinical rules, not drawn from real records. The UC Irvine check used the MOVER dataset; only aggregates are shown.</p>
+  <p><b>Status.</b> This is a research model that has not been used in live care. Do not use it to make clinical decisions.</p>
+  <p><b>Cite MIMIC-IV.</b> Johnson AEW, Bulgarelli L, Shen L, et al. MIMIC-IV, a freely accessible electronic health record dataset. <i>Sci Data</i>. 2023;10:1. Goldberger AL, et al. PhysioBank, PhysioToolkit, and PhysioNet. <i>Circulation</i>. 2000;101(23):e215–e220.</p>
+  <p id="site-links"><b>Code and contact.</b> <!-- REPLACE: link to the public code repository and the project citation once available --> Code repository and citation will be added here.</p>
+  <p>Charts drawn with <a href="https://d3js.org" rel="noopener">d3</a> (ISC licence).</p>
+</footer>
+</body>
+</html>
