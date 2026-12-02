@@ -244,21 +244,21 @@
   .hfx-act.bad { background: color-mix(in srgb, var(--color-bad) 14%, transparent); color: var(--color-bad); } .hfx-act.warn { background: color-mix(in srgb, var(--color-warn) 16%, transparent); color: var(--color-warn); }
   .hfx-act.dc { background: color-mix(in srgb, #1d4ed8 14%, transparent); color: #1d4ed8; } .hfx-act.dc0 { color: var(--color-fg-muted); box-shadow: inset 0 0 0 1px var(--color-border-line); }
 </style>
- 
+
 <div class="hfx" data-read lang="en">
   <header id="top">
     <h1>Day-1 care planning after hip fracture surgery</h1>
     <p class="muted">On the morning after post-op day 1: what to start planning for each patient, checked again after day 2 · research model built on MIMIC-IV (Boston, 2008–2016), tested on 676 later patients, checked at UC Irvine and rebuilt in All of Us</p>
   </header>
- 
+
   <nav class="hfx-tabs" id="tabs" aria-label="View">
     <button type="button" data-tab="clin" class="on" aria-selected="true">Day-1 planning board</button>
     <button type="button" data-tab="tech" aria-selected="false">Can we trust it?</button>
   </nav>
- 
+
   <section id="clin" class="hfx-panel" data-panel>
     <p class="hfx-note" id="clin-warning"><b>Research model, not for clinical decisions.</b> It was built and tested on past records from one Boston hospital (the long-stay model was also checked at UC Irvine) and has not been used in live care. Use it to support, never replace, clinical judgement.</p>
- 
+
     <nav class="hfx-nav" id="hfx-nav" aria-label="Jump to a part of the planning board">
       <button type="button" data-go="clin-ward">This morning's ward</button>
       <button type="button" data-go="clin-groups">Risk groups</button>
@@ -268,7 +268,7 @@
       <button type="button" data-go="clin-facts">Model facts</button>
       <button type="button" data-go="clin-care">Use with extra care</button>
     </nav>
- 
+
     <div id="clin-when">
       <h2>When the risk is available</h2>
       <div class="hfx-steps">
@@ -279,15 +279,15 @@
         <div class="hfx-step"><b>About a week</b>Typical time left to arrange a bed for a flagged long stay</div>
       </div>
     </div>
- 
+
     <p class="lead" id="clin-how">Two planning signals per patient. <b>Will the stay be long?</b> Start rehab-bed search, social work and a family meeting early. <b>Is the risk of dying high?</b> Arrange a geriatric review and a goals-of-care conversation. Each patient is placed in a <b>low</b>, <b>moderate</b> or <b>high</b> group; the bars show what actually happened in each group among 676 later patients the model had never seen (dashed line = all patients). Moderate means above the median risk and high means the top tenth; because the risks on the cards are re-anchored to 2020–2022, their group cut-offs are moved by the same amount (for example, long stay: moderate from 24%, high from 59%).</p>
- 
+
     <div class="hfx-card" id="clin-ward">
       <h2>This morning's ward</h2>
       <p class="muted">Every patient on the ward, ranked by risk. Set how many patients the team can start placement planning for today; the board marks them and draws the capacity line. Open a bed to see its card and planning checklist. The blue <b>Leave ≤48 h</b> column shows each patient's chance of going home or to rehab within the next 48 hours (tested once on 2017–2022 patients: right 77 times in 100, clearly better than day of stay and days since surgery alone); add up the beds to see tomorrow's likely free beds. <b>Invented patients for demonstration</b>: made up from clinical rules (not from real records) and scored by the real models.</p>
       <div data-draw="ward" data-source="ward"></div>
     </div>
- 
+
     <div class="hfx-risk-grid" id="clin-groups">
     <div class="hfx-card hfx-outcome" id="clin-prolonged_los">
       <h2>Plan for a long stay (more than 7 days)</h2>
@@ -297,7 +297,7 @@
       <div class="muted hfx-mixlab">Where patients fall</div>
       <div class="hfx-mix" data-draw="mix" data-o="prolonged_los" data-source="bands"></div>
     </div>
- 
+
     <div class="hfx-card hfx-outcome" id="clin-mort_30d">
       <h2>Death within 30 days</h2>
       <p class="muted" style="margin-top:-2px">Action if high: geriatric review and a goals-of-care conversation · low group: no deaths among later patients</p>
@@ -306,7 +306,7 @@
       <div class="muted hfx-mixlab">Where patients fall</div>
       <div class="hfx-mix" data-draw="mix" data-o="mort_30d" data-source="bands"></div>
     </div>
- 
+
     <div class="hfx-card hfx-outcome" id="clin-mort_1y">
       <h2>Death within 1 year</h2>
       <p class="muted" style="margin-top:-2px">Action if high: discuss goals of care and plan follow-up after discharge</p>
@@ -315,22 +315,22 @@
       <div class="muted hfx-mixlab">Where patients fall</div>
       <div class="hfx-mix" data-draw="mix" data-o="mort_1y" data-source="bands"></div>
     </div>
- 
+
     </div>
- 
+
     <div class="hfx-card" id="clin-icons">
       <h2>Out of 100 patients like this</h2>
       <p class="muted">Pick an outcome and a risk group: each figure is one patient, coloured if they had the outcome. Counts out of 100 are easier to read than percentages.</p>
       <div data-draw="icons" data-source="bands overall headline"></div>
     </div>
- 
+
     <div class="hfx-card" id="clin-compare">
       <h2>Better than the scores in use today</h2>
       <p class="muted">Take 100 pairs of patients, one who had the outcome and one who did not. How often did each tool rate the right patient as higher risk? 50 would be a coin toss.</p>
       <div class="legend"><span><i style="background:var(--hfx-accent)"></i>This model</span><span><i style="background:var(--cds-chart-muted)"></i>NHFS score</span><span><i style="background:var(--cds-chart-muted);opacity:.5"></i>Age alone</span></div>
       <div class="hfx-chart" data-draw="ranking" data-source="ranking" style="min-height:200px"></div>
     </div>
- 
+
     <div class="hfx-card" id="clin-workload">
       <h2>How many patients can the planning team take on?</h2>
       <p class="muted">Set how many of every 100 hip fracture patients the team can start placement planning for on the morning after post-op day 1. The board picks the highest long-stay risks first. Results are read off the 654 later patients the model never saw.</p>
@@ -342,7 +342,7 @@
       </table></div>
       <p class="muted" style="margin-top:6px">A day-1 flag leaves about a week to arrange a rehab or nursing bed; patients who are not long stays leave a median of 2 days after day 1.</p>
     </div>
- 
+
     <div class="hfx-card" id="clin-replay">
       <h2>Replay: what a ward team would have seen in 2017–2022</h2>
       <p class="muted">The frozen models were run every morning on 676 later patients (2,395 patient-mornings), as if the board had been in use. No model was changed.</p>
@@ -360,7 +360,7 @@
       </table></div>
       <p class="muted" style="margin-top:6px">Three of six rules set before the replay were met. Not met: prompts per 10 patient-mornings (5.8, target ≤ 3: moderate groups cover about half of patients, so their steps are marked “consider”); 48 h group changes between mornings (32%, target ≤ 30%; true back-and-forth flips 9%); and the ward range when each patient contributes one morning (62%). *The ward line samples mornings as a real ward fills, a check added after the planned analysis.</p>
     </div>
- 
+
     <div class="hfx-card hfx-off" id="clin-notboard">
       <h2>Not on the board, and why</h2>
       <ul style="margin:0;padding-left:1.2em;line-height:1.7">
@@ -368,7 +368,7 @@
         <li><b>Readmission within 30 days:</b> no better than age and existing illnesses, and this hospital cannot see readmissions elsewhere.</li>
       </ul>
     </div>
- 
+
     <div class="hfx-card" id="clin-drivers">
       <h2>What drives each risk</h2>
       <p class="muted">The factors that move the model's estimates most, across all patients. Bars show relative strength. These are links, not causes: an item marked “reflects care so far” is a sign of how sick the patient seemed, not something to stop.</p>
@@ -378,7 +378,7 @@
         <div><h3>Death within 1 year</h3><ul class="hfx-drv" data-draw="drivers" data-o="mort_1y" data-source="drivers"></ul></div>
       </div>
     </div>
- 
+
     <div class="hfx-card" id="clin-facts">
       <h2>Model facts</h2>
       <p class="muted">One-page summary of what the board is for, in the style of a “Model Facts” label (Sendak et al., npj Digit Med 2020).</p>
@@ -392,7 +392,7 @@
         <div class="wide"><h3>Warnings</h3><p>Research model, not used in live care. One main hospital, mostly White patients. Read the cautions on each card and the list below. Planning steps are suggestions, not tested by the model.</p></div>
       </div>
     </div>
- 
+
     <div class="hfx-card hfx-care" id="clin-care">
       <h2>Use with extra care</h2>
       <ul>
@@ -406,7 +406,7 @@
       </ul>
     </div>
   </section>
- 
+
   <section id="tech" class="hfx-panel" data-panel hidden>
   <p class="lead" id="trust-guide">Why the planning board can be trusted, in four steps: <b>1.</b> the results at a glance on later patients; <b>2.</b> how it compares with scores in use and published models, and whether it works at another hospital; <b>3.</b> why some published models report higher numbers; <b>4.</b> detailed checks (calibration, decision curves, subgroups, timing, drift, stress tests).</p>
   <section id="glance" class="hfx-card">
@@ -415,19 +415,19 @@
     <div class="hfx-score" data-draw="score" data-source="scorecard"></div>
     <p class="muted" style="margin-top:8px">“Right X times in 100”: take one patient who had the outcome and one who did not; how often the model gives the first a higher risk (AUROC × 100; 50 = coin toss). “Predicted numbers”: actual ÷ predicted number of events (1.00 = exactly right).</p>
   </section>
- 
+
   <p class="lead" id="takeaway">On patients the models never saw, 30-day mortality is ranked with an AUROC of
     <b class="num" data-draw="t_m30" data-source="headline" data-field="auroc" data-where="outcome=mort_30d">—</b>,
     <b class="num" data-draw="t_m30g" data-source="headline" data-field="gain_vs_nhfs" data-where="outcome=mort_30d">—</b> above the NHFS score;
     1-year mortality reaches <b class="num" data-draw="t_m1y" data-source="headline" data-field="auroc" data-where="outcome=mort_1y">—</b>
     and a stay over 7 days <b class="num" data-draw="t_los" data-source="headline" data-field="auroc" data-where="outcome=prolonged_los">—</b>.
     30-day readmission (<b class="num" data-draw="t_rd" data-source="headline" data-field="auroc" data-where="outcome=readmit_30d">—</b>) is no better than age plus Charlson, and is reported as a negative result.</p>
- 
+
   <section id="headline">
     <div class="hfx-tiles" data-draw="tiles" data-source="headline"></div>
     <p class="hfx-plain"><b>What this shows:</b> the exact numbers behind the scorecard. The big number is AUROC (0.5 = coin toss, 1 = perfect) with its 95% range. Green gains mean the improvement over that score is clear even allowing for chance. “Observed ÷ expected” above 1 means more events happened than predicted; this drift is corrected in use by re-anchoring the model on recent patients.</p>
   </section>
- 
+
   <section id="literature" class="hfx-card">
     <h2>Our model compared with other models</h2>
     <p class="muted">Death and long hospital stay: pick one below.</p>
@@ -443,7 +443,7 @@
     <div class="legend"><span><i style="background:var(--hfx-accent)"></i>This project</span><span><i style="background:var(--color-fg)"></i>Other models</span><span><i style="background:var(--color-warn)"></i>Needs caution (as published)</span><span><i style="background:var(--color-panel);border:2px solid var(--color-fg);width:8px;height:8px;border-radius:50%"></i>Same paper, tested properly</span></div>
     <div class="hfx-chart" data-draw="cmpall" data-source="compare" style="min-height:420px"></div>
   </section>
- 
+
   <section id="external" class="hfx-card">
     <h2>Does it work at another hospital?</h2>
     <p class="hfx-plain"><b>What this shows:</b> the long-stay model, unchanged, applied once to 242 hip fracture patients at UC Irvine Medical Center (MOVER dataset, 2015–2022) under a plan written before the outcomes were opened. It ranks patients less well than in Boston (0.69 vs 0.77, a usual drop at a new hospital) and above age + Charlson, although with 66 events that gap is not statistically clear (+0.06, 95% CI −0.04 to +0.17). Its predicted rate matched reality: 26.5% predicted, 27.3% actual. The day-2 update also held up (0.68; 28.9% predicted vs 31.8% actual); on the same 198 patients it was slightly better than the day-1 model (+0.01, not statistically clear). The hollow dot is the first run: UC Irvine's lab table held placeholder values and blood-gas and urine tests under blood-test names; mapping labs by their LOINC code, as MIMIC does by item, fixed the calibration. Both runs are reported.</p>
@@ -451,7 +451,7 @@
     <div class="hfx-chart" data-draw="ext" data-source="external" style="min-height:280px"></div>
     <p class="muted" style="margin-top:6px">Exploratory: 66 long stays, fewer than the 100 planned, so ranges are wide. Death models were not tested here: UC Irvine recorded too few deaths. O/E = actual ÷ predicted long stays (1.00 = exact); slope near 1 = predictions spread correctly.</p>
   </section>
- 
+
   <section id="optimism" class="hfx-card">
     <h2>Why do some published models report 0.90 or more?</h2>
     <p class="hfx-plain"><b>What this shows:</b> we re-ran our own model with common shortcuts. Black dot = done correctly, red dot = same model with the shortcut. The biggest jumps come from copying patients before splitting the data (especially with boosting) and from reporting the best of many small random splits; information recorded after the prediction time adds about +0.08 to +0.09. Shortcuts alone push an honest ~0.80 model to 0.97–1.00, the top of the published range. Development patients only (2008–2016); dashed line = honest test on later patients.</p>
@@ -470,7 +470,7 @@
     <div class="legend"><span><i style="background:var(--color-warn)"></i>Paper's own number</span><span><i style="background:var(--color-fg)"></i>Our data, done correctly</span><span><i style="background:var(--color-bad)"></i>Our data, with the shortcut</span></div>
     <div class="hfx-chart" data-draw="papers" data-source="papers" style="min-height:360px"></div>
   </section>
- 
+
   <section id="per-outcome" class="hfx-card">
     <h2>Detailed checks, one outcome at a time</h2>
     <p class="muted">Pick an outcome. Each chart answers one question.</p>
@@ -519,14 +519,14 @@
       <div class="hfx-chart" data-draw="sub" data-source="subgroups"></div>
     </div>
   </section>
- 
+
   <section id="timing" class="hfx-card">
     <h2>Does waiting a day or two help?</h2>
     <p class="hfx-plain"><b>What this shows:</b> the same patients scored at three moments. The long-stay estimate gets clearly better as surgery and recovery information arrives (the stay &gt; 7 days line rises), so it is updated after post-op day 2. Death risk is about as accurate at day 1 as later, so there is no reason to wait.</p>
     <div class="legend"><span><i style="background:var(--hfx-c0)"></i>30-day mortality</span><span><i style="background:var(--hfx-c1)"></i>1-year mortality</span><span><i style="background:var(--hfx-c2)"></i>Stay &gt; 7 days</span></div>
     <div class="hfx-chart" data-draw="time" data-source="timecourse"></div>
   </section>
- 
+
   <section id="drift" class="hfx-card">
     <h2>Does it keep working in later years?</h2>
     <p class="hfx-plain"><b>What this shows:</b> each period is predicted by a model built only on earlier years. Left: accuracy stays roughly level over 15 years, so the ranking holds up. Right: the predicted <i>numbers</i> drift (long stays became more common, so the dot moves above 1). That is why the model is re-anchored on recent patients before use. The share of patients transferred in from other hospitals is shown under each period.</p>
@@ -537,7 +537,7 @@
     </div>
     <p class="hfx-plain" id="drift-policy"><b>When to re-anchor:</b> a model fitted once on 2008–2010 was replayed on each later period under three rules: never update, re-anchor after an alarm (observed ÷ expected clearly off 1), or re-anchor every period. Ranking held throughout (AUROC 0.74–0.86). Never updating let the long-stay estimate drift to 1.65× too few predicted by 2020–22. Re-anchoring every period kept the average error lowest (long stay 0.13, 1-year 0.10, 30-day 0.12 on the log scale) and was the rule set in advance; re-anchoring only after an alarm was almost as good (0.16, 0.09, 0.12) with 3 updates instead of 12. Even so, long stays in 2020–22 were still about a third above prediction, so the board is re-anchored on 2020–22 and the stay estimate is shown as a minimum. In use, the same check would run monthly or quarterly.</p>
   </section>
- 
+
   <section id="robust" class="hfx-card">
     <h2>Stress tests: can the results be explained away?</h2>
     <p class="hfx-plain"><b>What this shows:</b> three ways the results could be fooling us. <b>1. Is it just copying the doctors?</b> Removing all clinician orders and consults barely changes death predictions; only long stay drops slightly (−0.02). <b>2. Could it find patterns in noise?</b> With shuffled outcomes it scores ~0.50, a coin toss, as it should. <b>3. What if some deaths were never recorded?</b> If missed deaths were random, 30-day accuracy would fall; if they followed the model’s risk, nothing changes. This is the main uncertainty, stated in the limits.</p>
@@ -546,13 +546,13 @@
       <tbody data-draw="rob"></tbody>
     </table></div>
   </section>
- 
+
   <section id="cohort" class="hfx-card">
     <h2>Who was studied?</h2>
     <p class="hfx-plain"><b>What this shows:</b> how we went from every hip fracture admission to the patients used. Grey bars = steps of selection; blue bars = the later patients kept aside and used only once, for the final check.</p>
     <div class="hfx-chart" data-draw="flow" data-source="flow" style="min-height:220px"></div>
   </section>
- 
+
   <section id="references" class="hfx-card">
     <h2>References</h2>
     <p class="hfx-plain"><b>Models and scores compared.</b> Numbers match the brackets in the comparison chart. Accuracy figures were checked against each paper.</p>
@@ -572,7 +572,7 @@
     <p class="muted" style="margin-top:var(--cds-gap-md)"><b>Other scores we tested on our own patients</b> (results in the project files): Elixhauser index (van Walraven C, et al. <i>Med Care</i>. 2009;47(6):626–33), Hospital Frailty Risk Score (Gilbert T, et al. <i>Lancet</i>. 2018;391(10132):1775–82), and for readmission LACE (van Walraven C, et al. <i>CMAJ</i>. 2010;182(6):551–7) and HOSPITAL (Donzé J, et al. <i>JAMA Intern Med</i>. 2013;173(8):632–8).</p>
     <p class="muted"><b>Reviews used for context:</b> Lex JR, Di Michele J, Koucheki R, et al. Artificial intelligence for hip fracture detection and outcome prediction: a systematic review and meta-analysis. <i>JAMA Netw Open</i>. 2023;6(3):e233391 (mortality models: median AUROC 0.80 at 30 days, 0.81 at 1 year). Liu F, et al. Predictive value of machine learning models in postoperative mortality of older adults patients with hip fracture: a systematic review and meta-analysis. <i>Arch Gerontol Geriatr</i>. 2023;115:105120.</p>
   </section>
- 
+
   <details id="notes">
     <summary>Definitions and limits</summary>
     <ul>
@@ -585,7 +585,7 @@
   </details>
   </section>
 </div>
- 
+
 <script>
   window.hfxState = window.hfxState || { outcome: 'mort_30d', thr: {} };
   window.H = {
@@ -627,7 +627,7 @@
     });
   });
 </script>
- 
+
 <script>
   // clinician view: tabs, risk-group calculations, icon arrays
   const showTab = (id) => {
@@ -638,7 +638,7 @@
   };
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { showTab(b.dataset.tab); dash.setLink(b.dataset.tab); }));
   if (location.hash === '#tech') showTab('tech');
- 
+
   dash.calc('bands', {
     title: 'Risk groups: share of patients and outcome rate',
     description: 'For each risk group (cut-offs set on development data), the share of test patients in it and how many in 100 had the outcome, from the cut-off table and the test totals.',
@@ -691,12 +691,12 @@
       return out;
     },
   });
- 
+
   const BAND_COL = { Low: 'var(--color-ok)', Moderate: 'var(--color-warn)', High: 'var(--color-bad)' };
   dash.draw('ratio', (el) => { const d = dash.data('overall');
     const r = d.status === 'ok' ? d.data.find((x) => x.outcome === el.dataset.o) : null;
     el.textContent = r ? r.high_ratio.toFixed(1) : '—'; });
- 
+
   dash.draw('ladder', (el) => {
     const b = dash.data('bands'), o = dash.data('overall');
     if (b.status !== 'ok' || o.status !== 'ok') { H.placeholder(el, b.status !== 'ok' ? b : o); return; }
@@ -726,7 +726,7 @@
         .attr('data-source', 'overall').attr('data-field', 'rate').attr('data-where', `outcome=${k}`).text(`All patients ${all.rate}%`);
     }
   });
- 
+
   dash.draw('mix', (el) => {
     const d = dash.data('bands'); el.replaceChildren();
     if (d.status !== 'ok') return;
@@ -741,7 +741,7 @@
     el.setAttribute('role', 'img');
     el.setAttribute('aria-label', 'Share of patients in each risk group: ' + d.data.filter((z) => z.outcome === k).map((z) => `${z.band} ${z.share}%`).join(', '));
   });
- 
+
   dash.draw('ranking', (el) => {
     const d = dash.data('ranking');
     if (d.status !== 'ok') { H.placeholder(el, d); return; }
@@ -792,7 +792,7 @@
     });
   });
 </script>
- 
+
 <script>
   // doctor-facing helpers: risk bar, planning checklist, quick navigation, 100-patient icon array
   H.riskBar = (r) => {
@@ -819,7 +819,7 @@
     labs.forEach(([v, t]) => { const s = document.createElement('span'); s.style.left = v + '%'; s.textContent = t; s.dataset.v = String(v); ax.appendChild(s); });
     wrap.append(track, ax); return wrap;
   };
- 
+
   const STEPS = {
     prolonged_los: { High: ['Social work referral today', 'Start rehab / nursing bed search', 'Book a family meeting', 'Check insurance authorisation early'],
       Moderate: ['Ask about home situation and support', 'Note likely discharge needs at the huddle'] },
@@ -858,10 +858,10 @@
     box.appendChild(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Suggested steps for each risk group, to adapt locally; the model did not test them. Ticks are not saved.' }));
     return box;
   };
- 
+
   document.querySelectorAll('#hfx-nav button').forEach((b) => b.addEventListener('click', () => {
     const t = document.getElementById(b.dataset.go); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
- 
+
   hfxState.ico = hfxState.ico || { o: 'prolonged_los', b: 'High' };
   dash.draw('icons', (el) => {
     const d = dash.data('bands'), o = dash.data('overall');
@@ -897,7 +897,7 @@
     row.append(txt); el.appendChild(row);
   });
 </script>
- 
+
 <script>
   // ward view: every (invented) patient on the ward, ranked, with team capacity and per-bed cards
   hfxState.ward = hfxState.ward || { sort: 3, filter: 'all', cap: 6, open: null };
@@ -1022,7 +1022,7 @@
     t.appendChild(tb); wrap.appendChild(t); el.appendChild(wrap);
   });
 </script>
- 
+
 <script>
   // capacity slider: how many long stays a team of a given size would catch
   hfxState.cap = hfxState.cap || 21; hfxState.adm = hfxState.adm || 20;
@@ -1109,7 +1109,7 @@
     sl.addEventListener('input', update); adm.addEventListener('input', update); ds.addEventListener('input', update); update();
   });
 </script>
- 
+
 <script>
   // headline sentence and tiles
   const hl = (field, key, fmt) => (el) => {
@@ -1123,7 +1123,7 @@
   dash.draw('t_m1y', hl('auroc', 'mort_1y', H.f3));
   dash.draw('t_los', hl('auroc', 'prolonged_los', H.f3));
   dash.draw('t_rd', hl('auroc', 'readmit_30d', H.f3));
- 
+
   dash.draw('tiles', (el) => {
     const d = dash.data('headline');
     if (d.status !== 'ok') { H.placeholder(el, d); return; }
@@ -1150,7 +1150,7 @@
     });
   });
 </script>
- 
+
 <script>
   // one comparison chart: our model vs scores in use vs published models
   hfxState.cmpo = hfxState.cmpo || 'death';
@@ -1216,7 +1216,7 @@
     });
   });
 </script>
- 
+
 <script>
   // external validation at UC Irvine
   dash.draw('ext', (el) => {
@@ -1262,7 +1262,7 @@
     });
   });
 </script>
- 
+
 <script>
   // ROC + calibration
   dash.draw('roc', (el) => {
@@ -1288,7 +1288,7 @@
         if (r) tip.show(e, [`False-positive rate ${(+r.fpr).toFixed(2)}`, `Sensitivity ${(+r.tpr).toFixed(2)} (our model)`]); })
       .on('mouseleave', () => tip.hide());
   });
- 
+
   dash.draw('cal', (el) => {
     const d = dash.data('calibration');
     if (d.status !== 'ok') { H.placeholder(el, d); return; }
@@ -1313,7 +1313,7 @@
     });
   });
 </script>
- 
+
 <script>
   // decision curve with threshold slider
   dash.draw('dca', (el) => {
@@ -1364,7 +1364,7 @@
       .on('mouseleave', () => tip.hide());
   });
 </script>
- 
+
 <script>
   // tables for the chosen outcome
   const cell = (text, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text; return td; };
@@ -1399,7 +1399,7 @@
     });
   });
 </script>
- 
+
 <script>
   // subgroup forest for the chosen outcome
   dash.draw('sub', (el) => {
@@ -1440,7 +1440,7 @@
     });
   });
 </script>
- 
+
 <script>
   // accuracy by prediction time
   dash.draw('time', (el) => {
@@ -1483,7 +1483,7 @@
     });
   });
 </script>
- 
+
 <script>
   // rolling validation
   const ROLL = [['mort_30d', 0], ['mort_1y_compact', 1], ['prolonged_los', 2], ['readmit_30d', 3]];
@@ -1514,7 +1514,7 @@
   dash.draw('roll_auc', rollChart('AUROC', 'AUROC', null));
   dash.draw('roll_oe', rollChart('O_E', 'Observed ÷ expected', 1));
 </script>
- 
+
 <script>
   // results at a glance: plain-language scorecard
   dash.calc('scorecard', {
@@ -1555,7 +1555,7 @@
     });
   });
 </script>
- 
+
 <script>
   // optimism audit: correct vs shortcut
   hfxState.opt = hfxState.opt || 'mort_30d';
@@ -1595,7 +1595,7 @@
     });
   });
 </script>
- 
+
 <script>
   // Tian 2023 and Lei 2024 recipes on our patients
   dash.draw('papers', (el) => {
@@ -1634,7 +1634,7 @@
     });
   });
 </script>
- 
+
 <script>
   // cohort flow
   dash.draw('flow', (el) => {
@@ -1655,7 +1655,7 @@
     });
   });
 </script>
- 
+
 </div>
 <footer class="site-foot">
   <h2>About this dashboard</h2>
@@ -1667,4 +1667,3 @@
 </footer>
 </body>
 </html>
- 
