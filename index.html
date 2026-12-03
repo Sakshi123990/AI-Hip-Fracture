@@ -118,6 +118,7 @@
   .hfx-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--cds-gap-md); margin-top: var(--cds-gap-sm); }
   .hfx-src { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md, 12px); display: flex; flex-direction: column; gap: 6px; }
   .hfx-auroc-note { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
+  .hfx-time { margin: 12px 0 0; line-height: 1.45; }
   .hfx-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
   .hfx-tile .big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2.1rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .hfx-tile .row { display: flex; justify-content: space-between; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 4px; }
@@ -318,6 +319,7 @@
       <div class="hfx-ladder" data-draw="ladder" data-o="mort_30d" data-v="died" data-source="bands overall"></div>
       <div class="muted hfx-mixlab">Where patients fall</div>
       <div class="hfx-mix" data-draw="mix" data-o="mort_30d" data-source="bands"></div>
+      <p class="muted hfx-time"><b>Time to plan:</b> of the 42 later patients who died within 30 days, about half (48%) died in hospital. Death came a median 12 days after post-op day 1 (middle half 5–19). Those who died after going home had left a median 3 days after day 1, so the goals-of-care conversation needs to happen in the first days, before discharge.</p>
     </div>
 
     <div class="hfx-card hfx-outcome" id="clin-mort_1y">
@@ -327,6 +329,7 @@
       <div class="hfx-ladder" data-draw="ladder" data-o="mort_1y" data-v="died" data-source="bands overall"></div>
       <div class="muted hfx-mixlab">Where patients fall</div>
       <div class="hfx-mix" data-draw="mix" data-o="mort_1y" data-source="bands"></div>
+      <p class="muted hfx-time"><b>Time to plan:</b> of the 188 later patients who died within 1 year, 89% died after discharge, a median 69 days after post-op day 1 (middle half 32–206). They left hospital a median 3 days after day 1, so follow-up and goals-of-care plans need to be in place at discharge.</p>
     </div>
 
     </div>
