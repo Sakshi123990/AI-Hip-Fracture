@@ -240,6 +240,8 @@
   .hfx-icotxt p { margin: 4px 0 !important; }
   .hfx-ward td, .hfx-ward th { vertical-align: top; }
   .hfx-ward .story { font-size: 11px; max-width: 46ch; margin-top: 2px; }
+  .hfx-ward .why { font-size: 11px; max-width: 46ch; margin-top: 3px; color: var(--color-warn, #b26b00); }
+  .hfx-why { font-size: 12.5px; margin: 0 0 8px !important; color: var(--color-warn, #b26b00); }
   .hfx-ward .hfx-pill { margin-top: 0; min-width: 38px; text-align: center; }
   .hfx-ward .flags { font-size: 11px; color: var(--color-warn); max-width: 22ch; }
   .hfx-ward tr.plan td { background: color-mix(in srgb, var(--color-bad) 7%, transparent); }
@@ -992,7 +994,7 @@
     const S = hfxState.ward;
     const names = [...new Set(d.data.map((r) => r.patient))];
     const beds = names.map((p) => { const rr = d.data.filter((r) => r.patient === p).sort((a, b) => +a.order - +b.order);
-      return { p, rr, story: rr[0].story, by: Object.fromEntries(rr.map((r) => [+r.order, r])) }; });
+      return { p, rr, story: rr[0].story, why: rr[0].why_long || '', by: Object.fromEntries(rr.map((r) => [+r.order, r])) }; });
     const ctl = document.createElement('div'); ctl.className = 'hfx-controls hfx-wardctl';
     const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Sort the ward by');
     [[3, 'Long stay (day 1)'], [4, 'Long stay (after day 2)'], [1, 'Death within 30 days'], [2, 'Death within 1 year'], ...(beds.every((b) => b.by[5]) ? [[5, 'Likely to leave within 48 h']] : [])].forEach(([v, t]) => {
@@ -1050,6 +1052,7 @@
       const nm = document.createElement('div'); nm.innerHTML = ''; nm.append(Object.assign(document.createElement('b'), { textContent: b.p }));
       if (planned.has(b.p)) nm.append(' ', Object.assign(document.createElement('span'), { className: 'hfx-pill bad plantag', textContent: 'plan today' }));
       nm.append(Object.assign(document.createElement('div'), { className: 'muted story', textContent: b.story }));
+      if (b.why) nm.append(Object.assign(document.createElement('div'), { className: 'why', textContent: 'Why the stay may run long: ' + b.why }));
       const pill = (o) => { const r = b.by[o]; const s = Object.assign(document.createElement('span'), { className: 'hfx-pill ' + lvl[r.band], textContent: `${r.risk}%` });
         s.title = `${r.signal}: ${r.risk}% (${r.band})` + (r.range ? `, likely ${r.range}` : ''); s.dataset.source = 'ward'; s.dataset.field = 'risk'; s.dataset.where = `patient=${H.enc(b.p)}&order=${o}`; return s; };
       const p48 = (o) => { const w = document.createElement('div'); w.className = 'hfx-p48'; w.append(pill(o)); const bar = document.createElement('div'); bar.className = 'bar';
@@ -1077,6 +1080,7 @@
       if (S.open === b.p) {
         const dr = document.createElement('tr'); dr.className = 'detail'; const c = document.createElement('td'); c.colSpan = NC;
         c.appendChild(Object.assign(document.createElement('p'), { className: 'hfx-demo-story', textContent: b.story }));
+        if (b.why) c.appendChild(Object.assign(document.createElement('p'), { className: 'hfx-why', textContent: 'Why the stay may run long: ' + b.why + '. Shares are how often past patients with that factor stayed more than 7 days (see “Why stays go past 7 days”); links, not proof of cause.' }));
         H.cardRows(c, b.rr, 'ward'); c.appendChild(H.checklist(b.rr)); dr.appendChild(c); tb.appendChild(dr);
         c.querySelectorAll('.hfx-check input').forEach((inp) => inp.addEventListener('change', () => {
           const t2 = c.querySelectorAll('.hfx-check li').length, d2 = c.querySelectorAll('.hfx-check input:checked').length;
