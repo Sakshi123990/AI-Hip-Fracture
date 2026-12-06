@@ -304,7 +304,7 @@
       </div>
     </div>
  
-    <p class="lead" id="clin-how">Two planning signals per patient. <b>Will the stay be long?</b> Start rehab-bed search, social work and a family meeting early. <b>Is the risk of dying high?</b> Arrange a geriatric review and a goals-of-care conversation. Each patient is placed in a <b>low</b>, <b>moderate</b> or <b>high</b> group; the bars show what actually happened in each group among 676 later patients the model had never seen (dashed line = all patients). Moderate means above the median risk and high means the top tenth; because the risks on the cards are re-anchored to 2020–2022, their group cut-offs are moved by the same amount (for example, long stay: moderate from 24%, high from 59%).</p>
+    <p class="lead" id="clin-how">Two planning signals per patient. <b>Will the stay be long?</b> Start rehab-bed search, social work and a family meeting early. <b>Is the risk of dying high?</b> Arrange a geriatric review and a goals-of-care conversation. Each patient is placed in a <b>low</b>, <b>moderate</b> or <b>high</b> group; the bars show what actually happened in each group among 676 later patients the model had never seen (dashed line = all patients). Moderate means above the median risk and high means the top tenth; because the risks on the cards are re-anchored to 2020–2022, their group cut-offs are moved by the same amount (for example, long stay: moderate from 24%, high from 59%). The shift depends on how far off each model was on 2020–2022 patients: long stays were under-predicted there, so those cut-offs rise; 30-day deaths were slightly over-predicted, so those cut-offs fall (moderate from 3%, high from 12%); the 1-year model was already on target in 2020–2022, so its cut-offs barely move (16% and 53%), even though it under-predicted across all 2017–2022 test years (observed ÷ expected 1.14).</p>
  
     <div class="hfx-card" id="clin-ward">
       <h2>This morning's ward</h2>
@@ -324,7 +324,7 @@
  
     <div class="hfx-card hfx-outcome" id="clin-mort_30d">
       <h2>Death within 30 days</h2>
-      <p class="muted" style="margin-top:-2px">Action if high: geriatric review and a goals-of-care conversation · low group: no deaths among later patients</p>
+      <p class="muted" style="margin-top:-2px">Action if high: geriatric review and a goals-of-care conversation · low group: no deaths among later patients (about 318 patients; upper 95% limit about 1.2%)</p>
       <p class="hfx-callout">High-risk patients died <b data-draw="ratio" data-o="mort_30d" data-source="overall" data-field="high_ratio" data-where="outcome=mort_30d">—</b> times as often as the average patient.</p>
       <div class="hfx-ladder" data-draw="ladder" data-o="mort_30d" data-v="died" data-source="bands overall"></div>
       <div class="muted hfx-mixlab">Where patients fall</div>
