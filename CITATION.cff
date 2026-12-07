@@ -4,8 +4,8 @@ title: "Day-1 care planning after hip fracture surgery: research dashboard"
 type: software
 # Fill in the author list (names in paper order) before publishing.
 authors:
-  - family-names: "LAST NAME"
-    given-names: "FIRST NAME"
+  - family-names: "Nadarge"
+    given-names: "Sakshi"
     affiliation: "University of Illinois Chicago"
 repository-code: "https://github.com/Sakshi123990/AI-Hip-Fracture"
 url: "https://sakshi123990.github.io/AI-Hip-Fracture/"
