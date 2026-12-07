@@ -304,7 +304,7 @@
       </div>
     </div>
  
-    <p class="lead" id="clin-how">Two planning signals per patient. <b>Will the stay be long?</b> Start rehab-bed search, social work and a family meeting early. <b>Is the risk of dying high?</b> Arrange a geriatric review and a goals-of-care conversation. Each patient is placed in a <b>low</b>, <b>moderate</b> or <b>high</b> group; the bars show what actually happened in each group among 676 later patients the model had never seen (dashed line = all patients). Moderate means above the median risk and high means the top tenth; because the risks on the cards are re-anchored to 2020–2022, their group cut-offs are moved by the same amount (for example, long stay: moderate from 24%, high from 59%). The shift depends on how far off each model was on 2020–2022 patients: long stays were under-predicted there, so those cut-offs rise; 30-day deaths were slightly over-predicted, so those cut-offs fall (moderate from 3%, high from 12%); the 1-year model was already on target in 2020–2022, so its cut-offs barely move (16% and 53%), even though it under-predicted across all 2017–2022 test years (observed ÷ expected 1.14).</p>
+    <p class="lead" id="clin-how">Two planning signals per patient. <b>Will the stay be long?</b> Start rehab-bed search, social work and a family meeting early. <b>Is the risk of dying high?</b> Prioritise the orthogeriatric review (recommended for every hip fracture patient) and hold a goals-of-care conversation. Each patient is placed in a <b>low</b>, <b>moderate</b> or <b>high</b> group; the bars show what actually happened in each group among 676 later patients the model had never seen (dashed line = all patients). Moderate means above the median risk and high means the top tenth; because the risks on the cards are re-anchored to 2020–2022, their group cut-offs are moved by the same amount (for example, long stay: moderate from 24%, high from 59%). The shift depends on how far off each model was on 2020–2022 patients: long stays were under-predicted there, so those cut-offs rise; 30-day deaths were slightly over-predicted, so those cut-offs fall (moderate from 3%, high from 12%); the 1-year model was already on target in 2020–2022, so its cut-offs barely move (16% and 53%), even though it under-predicted across all 2017–2022 test years (observed ÷ expected 1.14).</p>
  
     <div class="hfx-card" id="clin-ward">
       <h2>This morning's ward</h2>
@@ -890,9 +890,9 @@
   const STEPS = {
     prolonged_los: { High: ['Social work referral today', 'Start rehab / nursing bed search', 'Book a family meeting', 'Check insurance authorisation early'],
       Moderate: ['Ask about home situation and support', 'Note likely discharge needs at the huddle'] },
-    mort_30d: { High: ['Request geriatric review', 'Goals-of-care conversation with patient and family', 'Review medicines and delirium plan'],
+    mort_30d: { High: ['Prioritise the orthogeriatric review today', 'Goals-of-care conversation with patient and family', 'Review medicines and delirium plan', 'Consider palliative care input if goals of care favour comfort'],
       Moderate: ['Flag for review at the next ward round'] },
-    mort_1y: { High: ['Discuss goals of care and future planning', 'Arrange follow-up after discharge (GP / geriatrics)'],
+    mort_1y: { High: ['Discuss goals of care and future planning (including advance care planning)', 'Arrange follow-up after discharge (GP / geriatrics)'],
       Moderate: ['Mention at discharge planning'] },
     dc48: { Likely: ['Confirm transport home or to rehab', 'Check discharge medicines and follow-up appointments'],
       Possible: ['Ask the team what still blocks discharge'] },
@@ -904,7 +904,13 @@
     const items = [];
     day1.forEach((r) => { const k = KEY(r.signal); (STEPS[k][r.band] || []).forEach((t) => items.push([k, t, r.signal, r.band])); });
     if (rows.some((r) => r.note)) items.push(['prolonged_los', 'Medicaid: start placement planning whatever the score', 'Stay longer than 7 days', 'Note']);
-    items.push(['bone', 'Check bone health: start osteoporosis treatment or refer to the fracture liaison service', 'Every hip fracture', 'All']);
+    const st = (rows[0] && rows[0].story) || '';
+    if (/new delirium/.test(st)) items.push(['delir', 'Delirium: screen daily (4AT or CAM), look for causes (pain, infection, urine retention, constipation, medicines), non-drug measures first; review whether the antipsychotic is still needed', 'Delirium', 'Note']);
+    const hb = (st.match(/haemoglobin after surgery ([\d.]+)/) || [])[1];
+    if (hb && +hb < 8) items.push(['hb', `Haemoglobin ${hb}: review for transfusion (FOCUS trial: transfuse below 8 g/dL or with symptoms of anaemia)`, 'Anaemia', 'Note']);
+    items.push(['all', 'Orthogeriatric assessment (recommended for every hip fracture patient)', 'Every hip fracture', 'All']);
+    items.push(['all', 'Physiotherapy: mobilise at least once a day unless contraindicated', 'Every hip fracture', 'All']);
+    items.push(['bone', 'Bone health and falls: start osteoporosis treatment or refer to the fracture liaison service; falls risk assessment', 'Every hip fracture', 'All']);
     const box = document.createElement('div'); box.className = 'hfx-check';
     const h = document.createElement('div'); h.className = 'hd';
     const p = rows[0].patient, done = () => items.filter(([, t]) => hfxState.ticks[p + '|' + t]).length;
