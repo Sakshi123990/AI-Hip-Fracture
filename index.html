@@ -283,7 +283,7 @@
     <p class="hfx-note" id="clin-warning"><b>Research model, not for clinical decisions.</b> It was built and tested on past records from one Boston hospital (the long-stay model was also checked at UC Irvine) and has not been used in live care. Use it to support, never replace, clinical judgement.</p>
  
     <nav class="hfx-nav" id="hfx-nav" aria-label="Jump to a part of the planning board">
-      <button type="button" data-go="clin-ward">This morning's ward</button>
+      <button type="button" data-go="clin-ward">Morning rounds</button>
       <button type="button" data-go="clin-groups">Risk groups</button>
       <button type="button" data-go="clin-icons">100 patients like this</button>
       <button type="button" data-go="clin-workload">Team capacity</button>
@@ -307,7 +307,7 @@
     <p class="lead" id="clin-how">Two planning signals per patient. <b>Will the stay be long?</b> Start rehab-bed search, social work and a family meeting early. <b>Is the risk of dying high?</b> Prioritise the orthogeriatric review (recommended for every hip fracture patient) and hold a goals-of-care conversation. Each patient is placed in a <b>low</b>, <b>moderate</b> or <b>high</b> group; the bars show what actually happened in each group among 676 later patients the model had never seen (dashed line = all patients). Moderate means above the median risk and high means the top tenth; because the risks on the cards are re-anchored to 2020–2022, their group cut-offs are moved by the same amount (for example, long stay: moderate from 24%, high from 59%). The shift depends on how far off each model was on 2020–2022 patients: long stays were under-predicted there, so those cut-offs rise; 30-day deaths were slightly over-predicted, so those cut-offs fall (moderate from 3%, high from 12%); the 1-year model was already on target in 2020–2022, so its cut-offs barely move (16% and 53%), even though it under-predicted across all 2017–2022 test years (observed ÷ expected 1.14).</p>
  
     <div class="hfx-card" id="clin-ward">
-      <h2>This morning's ward</h2>
+      <h2>Morning rounds</h2>
       <p class="muted">Every patient on the ward, ranked by risk. Set how many patients the team can start placement planning for today; the board marks them and draws the capacity line. Open a bed to see its card and planning checklist. The blue <b>Leave ≤48 h</b> column shows each patient's chance of going home or to rehab within the next 48 hours (tested once on 2017–2022 patients: AUROC 0.77, clearly better than day of stay and days since surgery alone). Adding up the beds gives the expected number of these patients leaving. It is not a count of free beds: new admissions, transfers in and out, and reserved beds are not included. <b>Invented patients for demonstration</b>: made up from clinical rules (not from real records) and scored by the real models.</p>
       <div data-draw="ward" data-source="ward"></div>
     </div>
@@ -1036,7 +1036,7 @@
         if (sub) t.append(Object.assign(document.createElement('div'), { className: 'sub', textContent: sub })); return t; };
       const cnt = (f) => beds.filter(f).length, hi2 = (b, a, c) => b.by[a].band === 'High' || b.by[c].band === 'High';
       if (beds.every((b) => b.by[5])) { const e5 = beds.reduce((a, b) => a + +b.by[5].risk, 0) / 100, e6 = beds.every((b) => b.by[6]) ? beds.reduce((a, b) => a + +b.by[6].risk, 0) / 100 : null;
-        tiles.append(tile('Leaving in 48 h', `about ${Math.round(e5)}`, e6 === null ? '' : `tomorrow about ${Math.round(e6)}`, 'dc')); }
+        tiles.append(tile('Leaving in 48 h', `about ${Math.round(e5)}`, e6 === null ? '' : `next day's rounds: about ${Math.round(e6)}`, 'dc')); }
       tiles.append(tile('Long stay high: start bed search', `${cnt((b) => hi2(b, 3, 4))} beds`, 'day 1 or after day 2', 'bad'),
         tile('Death risk high: review today', `${cnt((b) => hi2(b, 1, 2))} beds`, 'within 30 days or 1 year', 'warn'),
         tile('Where patients go', 'about 9 in 10', 'to rehab or nursing: past patients, not a prediction'));
@@ -1045,7 +1045,7 @@
       const ex = (o) => beds.reduce((a, b) => a + +b.by[o].risk, 0) / 100, lk = (o) => beds.filter((b) => b.by[o].band === 'Likely').length;
       const dc = document.createElement('div'); dc.className = 'hfx-dcsum'; dc.setAttribute('role', 'status');
       dc.append(Object.assign(document.createElement('b'), { textContent: `Expected discharges in the next 48 hours: about ${Math.round(ex(5))}` }),
-        Object.assign(document.createElement('span'), { className: 'muted', textContent: ` — the sum of each bed's chance; ${lk(5)} beds are in the likely group. Tomorrow morning: about ${Math.round(ex(6))}, ${lk(6)} likely. Replayed on 2017–22 patients after surgery, the real number was about 0.9 times the expected. The 48 h signal can change from day to day: use it together with the team’s view.` }));
+        Object.assign(document.createElement('span'), { className: 'muted', textContent: ` (the sum of each patient's chance); ${lk(5)} patients are in the likely group. At the next day's rounds, if all are still in hospital: about ${Math.round(ex(6))} expected over the following 48 hours, ${lk(6)} likely. Chances usually rise a little each day after surgery, and many patients sit just under the 60% "likely" cut-off, so a small rise can move several into that group. Replayed on 2017–22 patients after surgery, the real number was about 0.9 times the expected. The 48 h signal can change from day to day: use it together with the team's view.` }));
       el.appendChild(dc);
     }
     const wrap = document.createElement('div'); wrap.className = 'hfx-tablewrap';
